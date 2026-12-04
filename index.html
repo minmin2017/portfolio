@@ -184,6 +184,21 @@ section.win>.wrap{position:relative;z-index:1}
 .ddots b.on{width:26px;background:var(--gold2)}
 .dcount{font-size:13px;color:var(--mut);min-width:44px;text-align:center}
 
+/* ---------- inspiration videos (click to load) ---------- */
+.insp{margin:34px 0 10px}
+.insp h3{font-size:22px;margin-bottom:6px}
+.insp>p{color:var(--mut);max-width:760px;margin-bottom:18px}
+.igrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.ivid{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 18px #1a2a4a10}
+.ivid .fr{position:relative;aspect-ratio:16/9;background:#000;cursor:pointer}
+.ivid .fr img{width:100%;height:100%;object-fit:cover;opacity:.9}
+.ivid .fr button{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;border:0;background:#ffffffe6;color:#a8700c;font-size:26px;box-shadow:0 6px 20px #0006;cursor:pointer}
+.ivid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ivid .b{padding:12px 16px 16px}
+.ivid .b b{display:block;font-size:15px;line-height:1.3}
+.ivid .b small{display:block;color:var(--gold);font-weight:600;margin:3px 0 6px;font-size:12.5px}
+.ivid .b span{color:var(--mut);font-size:14px;line-height:1.5;display:block}
+
 /* ---------- claude ---------- */
 .vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
 .vid{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 18px #1a2a4a10}
@@ -503,6 +518,17 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
       <div><div class="num">05</div><span class="tag">Simulation</span><div class="brands"><img class="tall" src="assets/logos/ntu.png" alt="Nanyang Technological University"><img src="assets/logos/unity.svg" alt="Unity"></div><div class="award">🏅 Honorable Mention — Top 20 of 100 teams</div><h3>NTU Hackathon — Stroke Rehab Game</h3><p>A game that makes post-therapy exercise fun for stroke patients, based on the organizers' patient research. I learned Unity here — and found it's the same engine industry uses for digital twins, like simulating machines on a production line.</p><div class="d">Apr 2026</div></div>
       <div class="yt"><div class="frame"><iframe data-yt="px2wPyTyiCw" title="NTU Hackathon demo video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="snd-btn">🔊 Tap for sound</button></div><p><b>Demo video</b> — the rehab game and its input rig in action.</p></div>
     </div>
+
+    <div class="insp reveal">
+      <h3>Digital twins that inspired me</h3>
+      <p>At the hackathon I learned Unity, the same engine many people use to build digital twins. These are examples of the idea running in real factories: a live 3D copy of the line that you can watch, test and plan with. Tap to play.</p>
+      <div class="igrid">
+      <div class="ivid"><div class="fr" data-yt="mdnm7pTFdMk"><img src="https://i.ytimg.com/vi/mdnm7pTFdMk/hqdefault.jpg" alt="Real-time digital twin: supervisor view" loading="lazy"><button aria-label="Play">▶</button></div><div class="b"><b>Real-time digital twin: supervisor view</b><small>Infinite Foundry · EFACEC transformer line</small><span>A live 3D view of a real production line: five workstations, machine status and task tracking. This is the kind of twin I want to build.</span></div></div>
+      <div class="ivid"><div class="fr" data-yt="g78YHYXXils"><img src="https://i.ytimg.com/vi/g78YHYXXils/hqdefault.jpg" alt="BMW opens a virtual factory" loading="lazy"><button aria-label="Play">▶</button></div><div class="b"><b>BMW opens a virtual factory</b><small>NVIDIA Omniverse (not Unity)</small><span>BMW's real factory twin, used to plan layouts, robots and logistics before changing the real plant.</span></div></div>
+      <div class="ivid"><div class="fr" data-yt="y6ZqItLhSo4"><img src="https://i.ytimg.com/vi/y6ZqItLhSo4/hqdefault.jpg" alt="Build a digital twin in Unity" loading="lazy"><button aria-label="Play">▶</button></div><div class="b"><b>Build a digital twin in Unity</b><small>realvirtual · Unity tutorial</small><span>Turning a CAD conveyor into a working Unity twin without code. The same engine I learned at the hackathon.</span></div></div>
+      </div>
+    </div>
+
     <div class="row reveal">
       <div class="slider"><figure class="slide"><img class="fg" src="assets/line_follower.jpg" alt="Line-following robot"><figcaption><b>Line-following robot</b> with path memory (ESP32).</figcaption></figure><figure class="slide"><img class="fg" src="assets/pid_demo.jpg" alt="PID tuning demo"><figcaption><b>Showing a control system</b> — live PID tuning demo.</figcaption></figure></div>
       <div><div class="num">06</div><span class="tag">Control</span><h3>PID control &amp; real debugging</h3><p>Where I learned PID — and that the real system never behaves like the program in my head. Measuring, debugging and retuning became the habit. Presented a control-systems project at the KMITL Main Auditorium.</p></div>
@@ -689,6 +715,12 @@ document.querySelectorAll('.deck').forEach(d => {
   d.querySelector('.dnext').onclick = () => go(cur() + 1);
   addEventListener('resize', ui); ui();
 });
+
+// inspiration videos: load the YouTube player only when tapped
+document.querySelectorAll('.ivid .fr').forEach(f => f.addEventListener('click', () => {
+  const fr = document.createElement('iframe'); fr.allow = 'autoplay; encrypted-media; picture-in-picture'; fr.allowFullscreen = true;
+  fr.src = `https://www.youtube-nocookie.com/embed/${f.dataset.yt}?autoplay=1&rel=0&playsinline=1`; f.replaceChildren(fr);
+}, { once: true }));
 
 // YouTube: load when first seen, autoplay (muted until sound is allowed); pause when scrolled away
 const ytio = new IntersectionObserver(es => es.forEach(e => {
