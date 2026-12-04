@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kung Fu Quest - 3D field and run simulator</title>
+<style>
+:root{--bg:#0b1220;--panel:#121c30;--panel2:#18243d;--line:#26365a;--tx:#e8eef9;--mut:#a3b3cf;--r1:#ef4444;--r2:#f59e0b;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:hidden}
+.wrap{max-width:1500px;margin:0 auto;padding:8px 10px 28px}
+header h1{font-size:19px;margin:2px 0 2px;line-height:1.25}
+.note{color:var(--mut);font-size:14px;margin:0 0 6px}
+.note b{color:var(--warn);font-weight:600}
+.stage{position:sticky;top:0;z-index:5;background:var(--bg);padding:2px 0 6px}
+#view{position:relative;height:46vh;height:46svh;min-height:240px;max-height:400px;border-radius:12px;overflow:hidden;background:#0d1a2e;border:1px solid var(--line);touch-action:none}
+#gl{display:block;width:100%;height:100%}
+.hud{position:absolute;left:6px;right:6px;top:6px;display:flex;flex-direction:column;gap:3px;pointer-events:none;font-size:14px}
+.hud span{align-self:flex-start;background:rgba(8,14,28,.82);border:1px solid var(--line);border-radius:8px;padding:2px 8px;max-width:100%}
+#hStep{font-weight:700}
+#hRead{font-family:ui-monospace,Consolas,monospace}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.grp{display:flex;gap:4px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--tx);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.on{background:#0f4c75;border-color:var(--acc)}
+button.pri{background:#0e6b4f;border-color:var(--ok)}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 0}
+.side section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.side h2{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge{font-size:14px;font-weight:600;color:#1b1300;background:var(--warn);border-radius:999px;padding:1px 9px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tile{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:5px 8px;min-width:0}
+.tile small{display:block;color:var(--mut);font-size:14px}
+.tile b{font:600 17px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.tile.wide{grid-column:1/-1}
+#prog{list-style:none;margin:0;padding:0;max-height:310px;overflow:auto}
+#prog li{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;border:1px solid transparent;margin:2px 0;cursor:pointer}
+#prog li .n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);text-align:center;line-height:24px;font-size:14px}
+#prog li b{display:block;font-size:15px}
+#prog li small{color:var(--mut);font-size:14px;display:block}
+#prog li.done .n{background:#0e6b4f;border-color:var(--ok)}
+#prog li.act{background:#10375a;border-color:var(--acc)}
+#prog li.act .n{background:var(--acc);color:#04202f;font-weight:700}
+.tree{color:var(--mut);font-size:14px;margin:0 0 4px}
+.row{margin:8px 0}
+.row label{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.row label output{font-family:ui-monospace,Consolas,monospace;color:var(--acc)}
+.row input[type=range]{width:100%;height:30px;accent-color:#38bdf8;margin:2px 0}
+.row .why{color:var(--mut);font-size:14px;margin:0}
+.seg{display:flex;gap:6px}
+.seg button{flex:1}
+.gauge{position:relative;height:30px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;margin:8px 0 4px}
+.gauge i{position:absolute;top:0;bottom:0;width:3px;background:var(--acc)}
+.gauge u{position:absolute;top:3px;bottom:3px;width:10px;margin-left:-5px;border-radius:5px;background:var(--r1);text-decoration:none}
+.gauge em{position:absolute;top:100%;font-style:normal;font-size:14px;color:var(--mut);transform:translateX(-50%);white-space:nowrap}
+#plot{display:block;width:100%;height:120px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+.sum{font-size:14px;color:var(--tx);margin:6px 0 0}
+details{font-size:15px}
+details summary{cursor:pointer;font-weight:600;min-height:30px}
+details ul{margin:6px 0;padding-left:20px}
+details li{margin:3px 0;font-size:14px;color:var(--mut)}
+@media(min-width:960px){
+ html,body{height:100%;overflow:hidden}
+ .wrap{height:100vh;padding:8px 14px;display:flex;flex-direction:column}
+ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:14px}
+ .stage{position:static;display:flex;flex-direction:column;min-height:0;padding:0}
+ #view{flex:1;height:auto;max-height:none;min-height:0}
+ .side{overflow:auto;min-height:0;padding-right:4px}
+ .side section:first-child{margin-top:0}
+ #prog{max-height:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <h1>Kung Fu Quest - 3D field and run simulator</h1>
+ <p class="note">Schematic field, <b>not to scale</b>. Illustrative model for explaining the run order and the tuning variables. It is not the team's own code and not measured data.</p>
+</header>
+<main>
+ <div class="stage">
+  <div id="view">
+   <canvas id="gl"></canvas>
+   <div class="hud"><span id="hStep">Loading...</span><span id="hRead"></span></div>
+  </div>
+  <div class="bar">
+   <div class="grp" id="camBtns">
+    <button data-cam="overview" class="on">Overview</button>
+    <button data-cam="follow">Follow R1</button>
+    <button data-cam="top">Top view</button>
+   </div>
+   <div class="grp">
+    <button id="bPlay" class="pri">Pause</button>
+    <button id="bRestart">Restart</button>
+    <button id="bStep">Step &#9654;|</button>
+   </div>
+   <div class="grp" id="spdBtns">
+    <button data-s="0.5">0.5x</button>
+    <button data-s="1" class="on">1x</button>
+    <button data-s="2">2x</button>
+   </div>
+  </div>
+  <p class="hint">Drag to orbit, pinch or scroll to zoom. Red = R1 (carries the weapon), orange = R2 (autonomous).</p>
+ </div>
+
+ <aside class="side">
+  <section>
+   <h2>Live readouts <span class="badge">illustrative</span></h2>
+   <div class="tiles">
+    <div class="tile wide"><small>Current step</small><b id="rStep">-</b></div>
+    <div class="tile"><small>Target distance</small><b id="rTarget">-</b></div>
+    <div class="tile"><small>Actual distance</small><b id="rActual">-</b></div>
+    <div class="tile"><small>Encoder ticks (R1)</small><b id="rTicks">-</b></div>
+    <div class="tile"><small>R1 yaw</small><b id="rYaw">-</b></div>
+    <div class="tile wide"><small>Timer (match limit 3:00)</small><b id="rTime">0.0 s</b></div>
+   </div>
+  </section>
+
+  <section>
+   <h2>Program order</h2>
+   <p class="tree">Sequence: runs top to bottom. "||" = two robots at the same time. Tap a step to jump to it.</p>
+   <ol id="prog"></ol>
+  </section>
+
+  <section>
+   <h2>Variables to tune <span class="badge">illustrative model</span></h2>
+   <div id="tune"></div>
+   <div class="row">
+    <label>120 cm forward command</label>
+    <div class="gauge" id="gauge"><i id="gT"></i><u id="gA"></u></div>
+    <p class="sum" id="gSum"></p>
+   </div>
+   <div class="row">
+    <label>Yaw alignment response (PID)</label>
+    <canvas id="plot"></canvas>
+    <p class="sum" id="pSum"></p>
+   </div>
+   <div class="row"><button id="bDef">Reset sliders to defaults</button></div>
+   <p class="why">Toy formulas made up for teaching: slip and coast distance, a second-order yaw response and a joint offset check. Real robots need real measurements.</p>
+  </section>
+
+  <section>
+   <details>
+    <summary>Mission and what you are seeing</summary>
+    <ul>
+     <li>Two robots per team: R1 carries the weapon, R2 is autonomous. The match lasts 3 minutes.</li>
+     <li>Martial Club (start zone): staff rack with 4 staffs, and a shared spearhead rack with 6 spearheads on the centre line.</li>
+     <li>R2 picks ONE spearhead; R1 holds a staff; they assemble spearhead + staff without touching each other.</li>
+     <li>R1 leaves for the Meihua Forest with the weapon and collects scroll pieces along the pathway; R2 hops over the blocks (12 per side).</li>
+     <li>Arena: ramp and the 3x3 tic-tac-toe rack.</li>
+     <li>Distances in the readouts follow the 120 cm command; 3D sizes and the Forest/Arena layout are schematic. Mecanum wheels let both robots move sideways without turning.</li>
+    </ul>
+   </details>
+  </section>
+ </aside>
+</main>
+</div>
+<script src="three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var THREE=window.THREE;
+function $(id){return document.getElementById(id)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function ease(x){return x*x*(3-2*x)}
+function lerp(a,b,k){return a+(b-a)*k}
+
+/* ---------------- parameters (illustrative model) ---------------- */
+var P0={mu:0.75,speed:30,kp:3,tol:8,cal:false};
+var P=Object.assign({},P0);
+var CIRC=31.4,CPR=1440,KD=2.0,ARM=630,TARGET=120; // wheel circumference cm, ticks/rev, D gain, tip lever mm
+var X1=-22,Z1=4.4,XM=1.0;
+
+function driveModel(){
+ var mu=P.mu,v=P.speed;
+ var g=1-0.5*Math.max(0,1-mu);                 // wheel slip: rolling distance lost
+ var kc=0.15+0.25*Math.max(0,1-mu);             // stopping lag (s): coast distance = kc*v
+ var raw=TARGET*g+kc*v;
+ var cmd=TARGET, act=raw;
+ if(P.cal){cmd=(TARGET-kc*v)/g; act=TARGET+0.08*(raw-TARGET);}
+ var yaw=P.cal?1.0:1.0+9*clamp((1-mu)/0.6,0,1.5);
+ return {g:g,kc:kc,raw:raw,cmd:cmd,act:act,yaw:yaw};
+}
+function pidStep(th,om,h){var a=-P.kp*th-KD*om;om+=a*h;th+=om*h;return [th,om]}
+
+/* ---------------- renderer / scene ---------------- */
+var canvas=$('gl'),view=$('view');
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0d1a2e);
+var camera=new THREE.PerspectiveCamera(45,1,0.5,400);
+scene.add(new THREE.HemisphereLight(0xcfe3ff,0x1b2538,0.95));
+var sun=new THREE.DirectionalLight(0xffffff,0.95);
+sun.position.set(-18,40,24);sun.target.position.set(2,0,0);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+var sc=sun.shadow.camera;sc.left=-40;sc.right=40;sc.top=24;sc.bottom=-24;sc.near=5;sc.far=100;
+scene.add(sun);scene.add(sun.target);
+
+function mat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?0.6:r,metalness:m||0})}
+function box(w,h,d,c,x,y,z,parent,cast){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=cast!==false;m.receiveShadow=true;if(parent)parent.add(m);return m}
+
+function drawLabel(s,text){
+ var u=s.userData,c=u.c,x=u.x,o=u.o;
+ x.clearRect(0,0,c.width,c.height);
+ x.fillStyle=o.bg||'rgba(8,16,34,0.82)';x.strokeStyle=o.border||'#5b7bb0';x.lineWidth=5;
+ var r=c.height*0.28;x.beginPath();
+ x.moveTo(r,3);x.lineTo(c.width-r,3);x.quadraticCurveTo(c.width-3,3,c.width-3,r);x.lineTo(c.width-3,c.height-r);
+ x.quadraticCurveTo(c.width-3,c.height-3,c.width-r,c.height-3);x.lineTo(r,c.height-3);x.quadraticCurveTo(3,c.height-3,3,c.height-r);
+ x.lineTo(3,r);x.quadraticCurveTo(3,3,r,3);x.closePath();x.fill();x.stroke();
+ var fs=Math.round(c.height*0.52);
+ do{x.font='bold '+fs+'px system-ui,Segoe UI,Arial,sans-serif';fs-=2}while(x.measureText(text).width>c.width-30&&fs>10);
+ x.fillStyle=o.color||'#ffffff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,c.width/2,c.height/2+2);
+ u.tex.needsUpdate=true;
+}
+function label(text,w,h,x,y,z,o){
+ var c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);
+ var tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;
+ var s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+ s.scale.set(w,h,1);s.position.set(x,y,z);s.renderOrder=10;
+ s.userData={c:c,x:c.getContext('2d'),tex:tex,o:o||{}};
+ drawLabel(s,text);scene.add(s);return s;
+}
+
+/* ---------- field ---------- */
+var floor=new THREE.Mesh(new THREE.PlaneGeometry(58,30),mat(0x16233a,0.95));
+floor.rotation.x=-Math.PI/2;floor.position.set(2.5,-0.02,0);floor.receiveShadow=true;scene.add(floor);
+function zone(x0,x1,c,name,lx){
+ var m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,28),mat(c,0.9));
+ m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,0.01,0);m.receiveShadow=true;scene.add(m);
+ box(0.25,0.3,28,0xdfe7f5,x0,0.15,0,scene,false);
+ label(name,12,2.2,lx==null?(x0+x1)/2:lx,1.6,-12.2);
+}
+zone(-26,-8,0x27456b,'MARTIAL CLUB (start)');
+zone(-8,16,0x1f5238,'MEIHUA FOREST');
+zone(16,31,0x4a3b6e,'ARENA');
+box(57,0.8,0.3,0xdfe7f5,2.5,0.4,-14,scene,false);box(57,0.8,0.3,0xdfe7f5,2.5,0.4,14,scene,false);
+box(0.3,0.8,28,0xdfe7f5,-26,0.4,0,scene,false);box(0.3,0.8,28,0xdfe7f5,31,0.4,0,scene,false);
+// centre line
+for(var i=0;i<28;i++){box(1.0,0.02,0.12,0xffffff,-25.5+i*2,0.03,0,scene,false)}
+label('centre line',6,1.4,-3.3,0.9,0.1,{color:'#cbd5e1'});
+// pathway ring
+var pathMat=0xd4b06a;
+box(23.6,0.05,1.6,pathMat,4,0.04,8,scene,false);box(23.6,0.05,1.6,pathMat,4,0.04,-8,scene,false);
+box(1.6,0.05,16,pathMat,-7,0.04,0,scene,false);box(1.6,0.05,16,pathMat,15,0.04,0,scene,false);
+label('Pathway',6,1.4,4,0.9,9.7);
+// blocks
+var H5=[0.7,1.0,0.6,0.9,0.5,0.8],H2=[0.6,0.9,0.5,1.0,0.7,0.6],BX=[3,5,7,9,11,13];
+var rowsZ=[-5.5,-2.5,2.5,5.5];
+rowsZ.forEach(function(z){BX.forEach(function(x,k){
+ var h=z===5.5?H5[k]:z===2.5?H2[k]:0.4+((k*37+Math.abs(z)*11)%7)/10;
+ box(1.7,h,1.7,z>0?0x6f8f5a:0x56755f,x,h/2+0.05,z,scene);
+})});
+label('Blocks (12 per side)',9,1.6,8,2.5,-8.2);
+// staff rack (4 staffs)
+box(0.8,0.4,5.8,0x8b95a8,-25,0.2,3.7,scene);
+var STAFF_Z=[1.6,3.0,4.4,5.8];
+function makeStaff(){
+ var g=new THREE.Group();
+ var m=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,7,14),mat(0x9a6b3a,0.7));m.rotation.z=Math.PI/2;m.castShadow=true;g.add(m);
+ var b=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.35,14),mat(0xe0b94a,0.4,0.4));b.rotation.z=Math.PI/2;b.position.x=-3.1;g.add(b);
+ return g;
+}
+var staff=makeStaff();
+STAFF_Z.forEach(function(z,i){if(i===2)return;var s=makeStaff();s.rotation.z=Math.PI/2;s.position.set(-25,3.9,z);scene.add(s)});
+var staffP0=new THREE.Vector3(-25,3.9,4.4),staffQ0=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,Math.PI/2));
+label('Staff rack (4)',6.5,1.5,-25,8.6,3.7);
+// spearhead rack (6) on the centre line
+box(0.6,0.5,5.8,0x8b95a8,-12,0.25,0,scene);
+var HEAD_Z=[-2.3,-1.38,-0.46,0.46,1.38,2.3];
+function makeHead(){
+ var g=new THREE.Group();
+ var s=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.4,14),mat(0x6b7280,0.5,0.5));s.rotation.z=Math.PI/2;s.position.x=0.2;g.add(s);
+ var bl=new THREE.Mesh(new THREE.ConeGeometry(0.26,1.4,4),mat(0xdfe6ee,0.25,0.8));bl.rotation.z=-Math.PI/2;bl.position.x=1.1;bl.castShadow=true;g.add(bl);
+ return g;
+}
+var head=makeHead();
+HEAD_Z.forEach(function(z,i){if(i===1)return;var h=makeHead();h.rotation.z=Math.PI/2;h.position.set(-12,0.5,z);scene.add(h)});
+var headP0=new THREE.Vector3(-12,0.5,-1.38),headQ0=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,Math.PI/2));
+label('Spearhead rack (6)',8,1.5,-12,3.3,-3.2);
+// ramp + plateau (arena)
+(function(){
+ var sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(4,0);sh.lineTo(4,1.4);sh.lineTo(0,0);
+ var g=new THREE.ExtrudeGeometry(sh,{depth:3.2,bevelEnabled:false});
+ var m=new THREE.Mesh(g,mat(0x8a7bc0,0.7));m.position.set(16.5,0.02,Z1-1.6);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+ box(3.6,1.4,3.2,0x8a7bc0,22.3,0.72,Z1,scene);
+ label('Ramp',3.4,1.4,18.5,3.4,Z1);
+})();
+function rampY(x){return clamp((x-16.5)/4,0,1)*1.4}
+// tic-tac-toe rack
+var TZ=[-2.7,-1.5,-0.3],TY=[1.8,3.0,4.2];
+(function(){
+ for(var i=0;i<4;i++){box(0.2,3.6,0.2,0xe5e7eb,29.2,3.0,-1.5+(-1.8+i*1.2),scene);box(0.2,0.2,3.8,0xe5e7eb,29.2,1.2+i*1.2,-1.5,scene)}
+ box(1.2,0.3,4.4,0x8b95a8,29.2,0.15,-1.5,scene);
+ label('Tic-tac-toe rack (3x3)',9,1.6,28,6.5,-1.5);
+})();
+var tokens=[];
+for(var ti=0;ti<3;ti++){
+ var tm=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.18,20),mat(0x22c55e,0.4));tm.rotation.z=Math.PI/2;tm.visible=false;tm.castShadow=true;scene.add(tm);
+ tokens.push({m:tm,t0:null,from:new THREE.Vector3(),cell:new THREE.Vector3(28.95,TY[ti],TZ[ti])});
+}
+// scrolls
+var scrolls=[[3,5.5,H5[0]],[7,5.5,H5[2]],[11,5.5,H5[4]],[13,2.5,H2[5]]].map(function(a){
+ var m=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,1.0,14),mat(0xf6d365,0.4,0.3));m.rotation.x=Math.PI/2;
+ m.castShadow=true;scene.add(m);
+ return {m:m,x:a[0],z:a[1],y:a[2]+0.3,collectT:null,from:new THREE.Vector3(),got:false};
+});
+// distance markers for the 120 cm command
+var mkStart=box(0.12,0.04,3.4,0xffffff,X1,0.07,Z1,scene,false);
+var mkTarget=box(0.14,1.4,3.4,0x22d3ee,X1+TARGET*0.1,0.75,Z1,scene,false);
+mkTarget.material.transparent=true;mkTarget.material.opacity=0.45;
+var mkAct=box(0.14,1.4,3.4,0xfacc15,X1,0.75,Z1,scene,false);mkAct.material.transparent=true;mkAct.material.opacity=0.55;
+var lbTarget=label('target +120 cm',6.4,1.3,X1+TARGET*0.1,3.4,Z1+3.6,{color:'#67e8f9',border:'#22d3ee'});
+var lbAct=label('actual',6.4,1.3,X1,3.4,Z1-3.6,{color:'#fde047',border:'#facc15'});
+var lbStart=label('start',3.2,1.1,X1,2.4,Z1+3.1);
+var alignLine=box(14,0.05,0.05,0x22d3ee,-3,2.65,Z1,scene,false);
+var flash=new THREE.Mesh(new THREE.SphereGeometry(0.7,16,12),new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:0.8}));
+flash.visible=false;scene.add(flash);
+
+/* ---------- robots ---------- */
+function makeRobot(col,name){
+ var g=new THREE.Group();g.rotation.order='YZX';
+ box(2.4,0.5,1.8,col,0,0.8,0,g);
+ box(2.0,0.1,1.5,0x1f2937,0,1.1,0,g);
+ var nose=new THREE.Mesh(new THREE.ConeGeometry(0.28,0.6,4),mat(0xffffff,0.4));nose.rotation.z=-Math.PI/2;nose.position.set(1.45,0.8,0);g.add(nose);
+ var wheels=[];
+ [-1,1].forEach(function(sx){[-1,1].forEach(function(sz){
+  var pivot=new THREE.Group();pivot.position.set(sx*0.85,0.5,sz*1.1);
+  var spin=new THREE.Group();pivot.add(spin);
+  var t=new THREE.Mesh(new THREE.CylinderGeometry(0.46,0.46,0.4,20),mat(0x111827,0.8));t.rotation.x=Math.PI/2;t.castShadow=true;spin.add(t);
+  var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.46,12),mat(0x9ca3af,0.4,0.6));hub.rotation.x=Math.PI/2;spin.add(hub);
+  var zAxis=new THREE.Vector3(0,0,1);
+  for(var i=0;i<10;i++){
+   var a=i/10*Math.PI*2,s=(sx*sz>0)?1:-1;
+   var d=new THREE.Vector3(-Math.sin(a)*s,Math.cos(a)*s,1).normalize();
+   var r=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.15,0.46),mat(0xe5e7eb,0.5,0.3));
+   r.quaternion.setFromUnitVectors(zAxis,d);r.position.set(Math.cos(a)*0.47,Math.sin(a)*0.47,0);spin.add(r);
+  }
+  g.add(pivot);wheels.push(spin);
+ })});
+ var lb=label(name,2.6,1.2,0,4.1,0,{color:name==='R1'?'#fca5a5':'#fcd34d',border:name==='R1'?'#ef4444':'#f59e0b'});
+ g.add(lb);lb.position.set(0,4.1,0);
+ return {g:g,wheels:wheels};
+}
+var R1=makeRobot(0xef4444,'R1'),R2=makeRobot(0xf59e0b,'R2');
+scene.add(R1.g);scene.add(R2.g);
+// R1: staff cradle, basket, holder
+box(0.2,1.5,0.2,0x4b5563,0.4,1.85,0,R1.g);box(0.5,0.12,0.7,0x4b5563,0.4,2.5,0,R1.g);
+var basket=new THREE.Group();basket.position.set(-0.7,1.2,0);R1.g.add(basket);
+box(0.9,0.08,1.1,0x374151,0,0,0,basket,false);box(0.9,0.5,0.07,0x6b7280,0,0.25,0.55,basket,false);box(0.9,0.5,0.07,0x6b7280,0,0.25,-0.55,basket,false);box(0.07,0.5,1.1,0x6b7280,-0.45,0.25,0,basket,false);
+var hold1=new THREE.Object3D();hold1.position.set(2.8,2.65,0);R1.g.add(hold1);
+// R2: arm with gripper
+var arm=new THREE.Group();R2.g.add(arm);
+box(0.18,1.7,0.18,0x4b5563,0.8,1.9,0,arm);box(2.6,0.12,0.14,0x4b5563,2.1,2.45,0,arm);
+box(0.12,0.3,0.7,0x4b5563,3.4,2.55,0,arm);
+var hold2=new THREE.Object3D();hold2.position.set(3.4,2.65,0);hold2.rotation.y=Math.PI;arm.add(hold2);
+
+/* ---------- camera ---------- */
+var cam={theta:Math.PI/2,phi:1.0,r:60,tx:2.5,ty:0,tz:0,goal:null,mode:'overview'};
+function applyCam(){
+ camera.position.set(cam.tx+cam.r*Math.sin(cam.phi)*Math.cos(cam.theta),cam.ty+cam.r*Math.cos(cam.phi),cam.tz+cam.r*Math.sin(cam.phi)*Math.sin(cam.theta));
+ camera.lookAt(cam.tx,cam.ty,cam.tz);
+}
+function presetGoal(mode){
+ var asp=camera.aspect,tv=Math.tan(22.5*Math.PI/180),th=tv*asp,port=asp<1.2,g;
+ if(mode==='follow'){g={theta:port?Math.PI+0.5:Math.PI+0.35,phi:0.95,r:19,tx:S.r1.x+2,ty:1,tz:S.r1.z}}
+ else if(mode==='top'){
+  var W=port?29:58,L=port?58:29;
+  var d=Math.max((port?L:W)/2/(port?tv:th),(port?W:L)/2/(port?th:tv))*1.06;
+  g={theta:port?Math.PI:Math.PI/2,phi:0.03,r:d,tx:2.5,ty:0,tz:0};
+ }else{
+  var ph=port?0.8:1.0,d2;
+  if(port)d2=Math.max((58*Math.cos(ph)+8)/2/tv,15/th)*1.12;
+  else d2=Math.max(29.5/th,(30*Math.cos(ph)+8)/2/tv)*1.3;
+  g={theta:port?Math.PI:Math.PI/2,phi:ph,r:d2,tx:2.5,ty:0,tz:0};
+ }
+ return g;
+}
+function setCam(mode,instant){
+ cam.mode=mode;cam.goal=presetGoal(mode);
+ if(instant){['theta','phi','r','tx','ty','tz'].forEach(function(k){cam[k]=cam.goal[k]});cam.goal=null}
+ document.querySelectorAll('#camBtns button').forEach(function(b){b.classList.toggle('on',b.dataset.cam===mode)});
+}
+function userMoved(){cam.goal=null;if(cam.mode!=='follow'){cam.mode='free';document.querySelectorAll('#camBtns button').forEach(function(b){b.classList.remove('on')})}}
+function stepCam(dt){
+ var k=1-Math.exp(-dt*6);
+ if(cam.goal){
+  var g=cam.goal;
+  if(cam.mode==='follow'){g.tx=S.r1.x+2;g.tz=S.r1.z;g.ty=1+S.r1.y}
+  var dth=Math.atan2(Math.sin(g.theta-cam.theta),Math.cos(g.theta-cam.theta));
+  cam.theta+=dth*k;cam.phi=lerp(cam.phi,g.phi,k);cam.r=lerp(cam.r,g.r,k);
+  cam.tx=lerp(cam.tx,g.tx,k);cam.ty=lerp(cam.ty,g.ty,k);cam.tz=lerp(cam.tz,g.tz,k);
+  if(Math.abs(dth)<0.003&&Math.abs(cam.phi-g.phi)<0.003&&Math.abs(cam.r-g.r)<0.05&&cam.mode!=='follow')cam.goal=null;
+ }else if(cam.mode==='follow'){
+  var kk=1-Math.exp(-dt*8);cam.tx=lerp(cam.tx,S.r1.x+2,kk);cam.tz=lerp(cam.tz,S.r1.z,kk);cam.ty=lerp(cam.ty,1+S.r1.y,kk);
+ }
+ applyCam();
+}
+var ptrs=new Map(),pinch0=0;
+view.addEventListener('pointerdown',function(e){
+ try{view.setPointerCapture(e.pointerId)}catch(_){}
+ ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});userMoved();
+ if(ptrs.size===2){var a=Array.from(ptrs.values());pinch0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}
+});
+view.addEventListener('pointermove',function(e){
+ var p=ptrs.get(e.pointerId);if(!p)return;
+ var dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(ptrs.size===1){cam.theta-=dx*0.007;cam.phi=clamp(cam.phi-dy*0.007,0.03,1.5)}
+ else if(ptrs.size===2){var a=Array.from(ptrs.values());var d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch0>0&&d>0)cam.r=clamp(cam.r*pinch0/d,8,140);pinch0=d}
+});
+function endPtr(e){ptrs.delete(e.pointerId);pinch0=0}
+view.addEventListener('pointerup',endPtr);view.addEventListener('pointercancel',endPtr);
+view.addEventListener('wheel',function(e){e.preventDefault();userMoved();cam.r=clamp(cam.r*(1+Math.sign(e.deltaY)*0.1),8,140)},{passive:false});
+
+function resize(){
+ var w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
+ renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+ if(cam.mode!=='free'&&cam.mode!=='follow')setCam(cam.mode,true);
+ else if(cam.mode==='follow')setCam('follow',true);
+}
+window.addEventListener('resize',resize);
+
+/* ---------------- simulation ---------------- */
+var S;
+var hw=new THREE.Vector3(),hq=new THREE.Quaternion();
+function lerpPose(obj,p0,q0,holder,k,arc){
+ scene.updateMatrixWorld(true);
+ holder.getWorldPosition(hw);holder.getWorldQuaternion(hq);
+ obj.position.lerpVectors(p0,hw,k);obj.position.y+=Math.sin(Math.PI*k)*arc;
+ obj.quaternion.copy(q0).slerp(hq,k);
+}
+function mkPath(pts){
+ var seg=[],L=0;
+ for(var i=1;i<pts.length;i++){var dx=pts[i][0]-pts[i-1][0],dz=pts[i][1]-pts[i-1][1],l=Math.hypot(dx,dz);if(l<1e-6)continue;seg.push({l:l,dx:dx/l,dz:dz/l,s0:L,p:pts[i-1]});L+=l}
+ return {L:L,at:function(s){s=clamp(s,0,L);var g=seg[seg.length-1];for(var i=0;i<seg.length;i++){if(s<=seg[i].s0+seg[i].l){g=seg[i];break}}var k=s-g.s0;return {x:g.p[0]+g.dx*k,z:g.p[1]+g.dz*k}}};
+}
+function moveR(r,x,z){
+ var dx=x-r.x,dz=z-r.z;
+ r.odo+=dx*Math.cos(r.psi)-dz*Math.sin(r.psi);
+ r.trav+=Math.hypot(dx,dz)*10;r.x=x;r.z=z;
+}
+function moveAlong(r,path,s){var p=path.at(s);moveR(r,p.x,p.z)}
+
+var STEPS=[
+{n:'Start: R1 loads a staff',who:'R1',d:'R1 takes one of the 4 staffs from the staff rack.',
+ begin:function(){S.dur=2.0},
+ tick:function(dt){return S.tin>=S.dur},
+ obj:function(){lerpPose(staff,staffP0,staffQ0,hold1,ease(clamp(S.tin/S.dur,0,1)),2.4)},
+ end:function(){hold1.attach(staff);staff.position.set(0,0,0);staff.quaternion.identity()}},
+
+{n:'Drive forward 120 cm',who:'R1  ||  R2 to spearhead rack',d:'Open-loop drive by encoder ticks. Slip and coasting decide where it really stops.',
+ begin:function(){S.m=driveModel();S.dur=Math.max(1.5,S.m.act/P.speed+1.0);S.p2=mkPath([[S.r2.x,S.r2.z],[-14,-4],[-14,-1.38]])},
+ tick:function(dt){var u=clamp(S.tin/S.dur,0,1),s=ease(u);
+  moveR(S.r1,X1+S.m.act*0.1*s,Z1);S.r1.off=S.m.yaw*Math.PI/180*u;
+  moveAlong(S.r2,S.p2,S.p2.L*s);
+  S.read={t:TARGET,a:(S.r1.x-X1)*10,k:S.m.cmd*s/CIRC*CPR};return u>=1},
+ end:function(){S.m.stopX=S.r1.x}},
+
+{n:'Pick one spearhead',who:'R2',d:'R2 lifts one of the 6 spearheads off the shared rack.',
+ begin:function(){S.dur=2.2},
+ tick:function(dt){var u=clamp(S.tin/S.dur,0,1);S.r2.arm=-0.5*Math.sin(Math.PI*u);return u>=1},
+ obj:function(){var u=clamp(S.tin/S.dur,0,1);lerpPose(head,headP0,headQ0,hold2,ease(clamp((u-0.25)/0.6,0,1)),1.4)},
+ end:function(){hold2.attach(head);head.position.set(0,0,0);head.quaternion.identity();S.r2.arm=0}},
+
+{n:'Carry spearhead to staff tip',who:'R2',d:'R2 drives around the rack to the planned meeting point and turns to face R1.',
+ begin:function(){S.dur=5.2;S.p2=mkPath([[S.r2.x,S.r2.z],[-14,-5],[XM,-5],[XM,Z1]])},
+ tick:function(dt){var u=clamp(S.tin/S.dur,0,1);moveAlong(S.r2,S.p2,S.p2.L*ease(u));S.r2.psi=Math.PI*ease(clamp((u-0.7)/0.3,0,1));return u>=1},
+ end:function(){S.r2.psi=Math.PI;moveR(S.r2,XM,Z1)}},
+
+{n:'Align spear (PID on yaw)',who:'R1 yaw, R2 holds',d:'R1 trims its heading until the tip offset is inside the tolerance for 0.5 s.',
+ begin:function(){S.th=S.m.yaw*Math.PI/180;S.om=0;S.held=0;S.hist=[[0,S.th*180/Math.PI]];S.dur=9;S.hl=0},
+ tick:function(dt){
+  var n=Math.max(1,Math.ceil(dt/(1/120))),h=dt/n;
+  for(var i=0;i<n;i++){var r=pidStep(S.th,S.om,h);S.th=r[0];S.om=r[1];
+   var mm=ARM*Math.sin(Math.abs(S.th));if(mm<P.tol)S.held+=h;else S.held=0}
+  S.r1.off=S.th;S.hl+=dt;if(S.hl>=0.04){S.hl=0;S.hist.push([S.tin,S.th*180/Math.PI])}
+  var fin=S.held>=0.5||S.tin>=S.dur;
+  if(fin)S.snap={mm:ARM*Math.sin(Math.abs(S.th)),forced:S.held<0.5};
+  return fin}},
+
+{n:'Assemble spear (insert + lock)',who:'R2',d:'R2 pushes the spearhead onto the staff tip, the joint locks, R2 backs off.',
+ begin:function(){S.dur=3.2;S.tip=S.r1.x+6.3;S.adv=Math.max(0.3,XM-(S.tip+3.4));S.snapped=false;S.snapAt=0},
+ tick:function(dt){var u=clamp(S.tin/S.dur,0,1),x,z=Z1;
+  if(u<0.5){x=XM-S.adv*ease(u/0.5)}
+  else{x=XM-S.adv;
+   if(!S.snapped){S.snapped=true;S.snapAt=S.tin;staff.add(head);head.position.set(3.5,0,0);head.rotation.set(0,-S.th*4,0)}
+   if(u>0.62){var k=ease((u-0.62)/0.38);x=XM-S.adv+1.0*k;z=lerp(Z1,0.8,k)}}
+  moveR(S.r2,x,z);S.r2.arm=-0.4*ease(clamp((u-0.7)/0.3,0,1));return u>=1},
+ obj:function(){
+  if(S.snapped){var k=(S.tin-S.snapAt)/0.7;if(k<1){scene.updateMatrixWorld(true);head.getWorldPosition(hw);flash.position.copy(hw);flash.scale.setScalar(0.6+k*2);flash.material.opacity=0.8*(1-k);flash.visible=true}else flash.visible=false}
+  else flash.visible=false},
+ end:function(){flash.visible=false;S.r2.arm=0}},
+
+{n:'Exit Martial Club with weapon',who:'R1',d:'R1 strafes out of the start zone to the Forest pathway (mecanum, no turning).',
+ begin:function(){S.dur=3.4;S.p1=mkPath([[S.r1.x,S.r1.z],[-7,Z1],[-7,8]]);S.th0=S.th},
+ tick:function(dt){var u=clamp(S.tin/S.dur,0,1);moveAlong(S.r1,S.p1,S.p1.L*ease(u));S.r1.off=S.th0*Math.max(0,1-S.tin/0.6);
+  S.read={t:S.p1.L*10,a:S.r1.trav,k:S.r1.trav/CIRC*CPR};return u>=1}},
+
+{n:'Pathway: collect scrolls',who:'R1  ||  R2 to block edge',d:'R1 follows the perimeter pathway; scroll pieces are picked up into the basket.',
+ begin:function(){S.dur=5.5;S.p1=mkPath([[-7,8],[15,8],[15,Z1]]);S.p2=mkPath([[S.r2.x,S.r2.z],[0.8,2.5]])},
+ tick:function(dt){var u=clamp(S.tin/S.dur,0,1),s=ease(u);moveAlong(S.r1,S.p1,S.p1.L*s);moveAlong(S.r2,S.p2,S.p2.L*s);S.r2.psi=Math.PI*(1-s);
+  scrolls.forEach(function(c){if(c.collectT==null&&Math.hypot(S.r1.x-c.x,S.r1.z-c.z)<3.1){c.collectT=S.t;S.scrolls++}});
+  S.read={t:S.p1.L*10,a:S.r1.trav,k:S.r1.trav/CIRC*CPR};return u>=1},
+ end:function(){S.r2.psi=0}},
+
+{n:'Hop blocks  ||  R1 climbs ramp',who:'R2  ||  R1',d:'R2 hops across the blocks; R1 carries the weapon up the Arena ramp.',
+ begin:function(){S.dur=5.6;S.p1=mkPath([[15,Z1],[22,Z1]]);S.r2start=[S.r2.x,S.r2.z]},
+ tick:function(dt){var u=clamp(S.tin/S.dur,0,1);
+  moveAlong(S.r1,S.p1,S.p1.L*ease(clamp(u/0.75,0,1)));S.r1.y=rampY(S.r1.x);
+  S.r1.pitch=(S.r1.x>16.5&&S.r1.x<20.5)?Math.atan(1.4/4):0;
+  var xs=[S.r2start[0],3,5,7,9,11,13,15],hs=[0].concat(H2.map(function(h){return h+0.05}),[0]);
+  var ph=clamp((u-0.08)/0.92,0,1)*7,j=Math.min(6,Math.floor(ph)),f=ph-j;
+  var x=lerp(xs[j],xs[j+1],ease(f)),y=lerp(hs[j],hs[j+1],ease(f))+Math.sin(Math.PI*f)*0.9;
+  var z=lerp(S.r2start[1],2.5,ease(clamp(u/0.08,0,1)));
+  moveR(S.r2,x,z);S.r2.y=y;
+  S.read={t:S.p1.L*10,a:S.r1.trav,k:S.r1.trav/CIRC*CPR};return u>=1},
+ end:function(){S.r2.y=0;S.r1.pitch=0;S.r1.y=rampY(S.r1.x)}},
+
+{n:'Arena: tic-tac-toe',who:'R2 (R1 waits on ramp)',d:'R2 drives round to the 3x3 rack and places three tokens in a line.',
+ begin:function(){S.dur=6.2;S.p2=mkPath([[S.r2.x,S.r2.z],[15,-4],[26.6,-4],[26.6,-1.5]])},
+ tick:function(dt){var u=clamp(S.tin/S.dur,0,1);moveAlong(S.r2,S.p2,S.p2.L*ease(clamp(u/0.5,0,1)));
+  S.r2.arm=u>0.5?0.25*Math.sin((u-0.5)*Math.PI*6)*0.6:0;
+  [0.55,0.72,0.89].forEach(function(ts,i){if(u>=ts&&tokens[i].t0==null){tokens[i].t0=S.t;scene.updateMatrixWorld(true);hold2.getWorldPosition(tokens[i].from);tokens[i].from.set(S.r2.x+1.5,2.4,S.r2.z)}});
+  return u>=1}},
+
+{n:'Run complete (loops)',who:'both robots',d:'Sequence finished. The loop restarts automatically.',
+ begin:function(){S.dur=4.0},
+ tick:function(dt){return S.tin>=S.dur}}
+];
+
+function newRobotState(x,z){return {x:x,z:z,y:0,psi:0,off:0,pitch:0,odo:0,trav:0,arm:0}}
+function resetObjects(){
+ scene.add(staff);staff.position.copy(staffP0);staff.quaternion.copy(staffQ0);staff.scale.set(1,1,1);
+ scene.add(head);head.position.copy(headP0);head.quaternion.copy(headQ0);
+ scrolls.forEach(function(c){c.collectT=null;c.m.visible=true;c.m.position.set(c.x,c.y,c.z)});
+ tokens.forEach(function(t){t.t0=null;t.m.visible=false});
+ flash.visible=false;
+}
+function reset(){
+ S={t:0,k:-1,tin:0,dur:1,finished:false,r1:newRobotState(X1,Z1),r2:newRobotState(-22,-4),th:0,om:0,held:0,scrolls:0,hist:[],read:null,m:driveModel(),snap:null};
+ resetObjects();beginStep(0);sync();STEPS[0].obj&&STEPS[0].obj();
+}
+function beginStep(i){S.k=i;S.tin=0;S.r1.trav=0;S.read=null;STEPS[i].begin();panelStep()}
+function update(dt){
+ if(S.finished)return;
+ S.t+=dt;S.tin+=dt;
+ var st=STEPS[S.k],fin=st.tick(dt);
+ sync();st.obj&&st.obj();
+ if(fin){st.end&&st.end();if(S.k<STEPS.length-1)beginStep(S.k+1);else S.finished=true}
+}
+var tmpV=new THREE.Vector3();
+function sync(){
+ var r=S.r1,q=S.r2;
+ R1.g.position.set(r.x,r.y,r.z);R1.g.rotation.set(0,r.psi+r.off,r.pitch);
+ R2.g.position.set(q.x,q.y,q.z);R2.g.rotation.set(0,q.psi,0);
+ R1.wheels.forEach(function(w){w.rotation.z=-r.odo/0.5});
+ R2.wheels.forEach(function(w){w.rotation.z=-q.odo/0.5});
+ arm.position.y=q.arm;
+ // markers & guides
+ var k=S.k;
+ mkStart.visible=lbStart.visible=k<=6;
+ mkTarget.visible=lbTarget.visible=k<=6;
+ var showAct=k>=2&&k<=6;
+ mkAct.visible=lbAct.visible=showAct;
+ if(showAct){var ax=X1+S.m.act*0.1*1;ax=S.m.stopX!=null?S.m.stopX:ax;mkAct.position.x=lbAct.position.x=ax;
+  var key=S.m.act.toFixed(1)+(P.cal?'c':'u');if(lbAct.userData.key!==key){lbAct.userData.key=key;drawLabel(lbAct,'actual +'+S.m.act.toFixed(1)+' cm')}}
+ alignLine.visible=k>=3&&k<=5;
+ scene.updateMatrixWorld(true);
+ // scrolls flying to the basket
+ scrolls.forEach(function(c){
+  if(c.collectT==null)return;
+  var kk=clamp((S.t-c.collectT)/0.5,0,1);
+  if(kk>=1){c.m.visible=false;return}
+  basket.getWorldPosition(tmpV);
+  if(c.from.lengthSq()===0||kk===0)c.from.set(c.x,c.y,c.z);
+  c.m.position.set(lerp(c.x,tmpV.x,kk),lerp(c.y,tmpV.y+0.2,kk)+Math.sin(Math.PI*kk)*1.5,lerp(c.z,tmpV.z,kk));
+ });
+ tokens.forEach(function(t){
+  if(t.t0==null)return;var kk=clamp((S.t-t.t0)/0.6,0,1);t.m.visible=true;
+  t.m.position.set(lerp(t.from.x,t.cell.x,kk),lerp(t.from.y,t.cell.y,kk)+Math.sin(Math.PI*kk)*0.8,lerp(t.from.z,t.cell.z,kk));
+ });
+}
+
+/* ---------------- UI ---------------- */
+var progEl=$('prog');
+STEPS.forEach(function(s,i){
+ var li=document.createElement('li');li.dataset.i=i;
+ li.innerHTML='<span class="n">'+(i+1)+'</span><div><b></b><small></small></div>';
+ li.querySelector('b').textContent=s.n;li.querySelector('small').textContent=s.who+' - '+s.d;
+ li.addEventListener('click',function(){goStep(i)});progEl.appendChild(li);
+});
+function panelStep(){
+ var items=progEl.children;
+ for(var i=0;i<items.length;i++){items[i].classList.toggle('act',i===S.k);items[i].classList.toggle('done',i<S.k)}
+ var li=items[S.k];if(li){var top=li.offsetTop-progEl.offsetTop,pe=progEl;if(top<pe.scrollTop||top+li.offsetHeight>pe.scrollTop+pe.clientHeight)pe.scrollTop=Math.max(0,top-8)}
+ $('rStep').textContent=(S.k+1)+'/'+STEPS.length+'  '+STEPS[S.k].n;
+ $('hStep').textContent='Step '+(S.k+1)+'/'+STEPS.length+': '+STEPS[S.k].n;
+}
+function fmt(v,d){return v==null?'-':v.toFixed(d)}
+function readouts(){
+ var r=S.read,yaw=((S.r1.psi+S.r1.off)*180/Math.PI);
+ var t=r?fmt(r.t,0)+' cm':'-',a=r?fmt(r.a,1)+' cm':'-',k=r?Math.round(r.k)+'':'-';
+ $('rTarget').textContent=t;$('rActual').textContent=a;$('rTicks').textContent=k;
+ $('rYaw').textContent=yaw.toFixed(2)+' deg';
+ $('rTime').textContent=S.t.toFixed(1)+' s of 180 s';
+ $('hRead').textContent=(r?'target '+fmt(r.t,0)+' | actual '+fmt(r.a,1)+' cm | ':'')+'yaw '+yaw.toFixed(1)+'  t='+S.t.toFixed(1)+'s';
+ if(S.k===4){$('rStep').textContent='5/'+STEPS.length+'  Align spear (tip offset '+(ARM*Math.sin(Math.abs(S.th))).toFixed(1)+' mm, tol '+P.tol+' mm)'}
+ else if(S.k===5&&S.snap){$('rStep').textContent='6/'+STEPS.length+'  Assemble spear (joint offset '+S.snap.mm.toFixed(1)+' mm'+(S.snap.forced?', timed out':'')+')'}
+ else $('rStep').textContent=(S.k+1)+'/'+STEPS.length+'  '+STEPS[S.k].n;
+}
+
+var playing=true,speed=1,loopT=0;
+function setPlaying(p){playing=p;$('bPlay').textContent=p?'Pause':'Play';$('bPlay').className=p?'pri':''}
+function restart(){reset();setPlaying(true);drawPlot()}
+function fastForward(pred){reset();var g=0;while(!S.finished&&!pred()&&g<6000){update(1/30);g++}}
+function goStep(i){fastForward(function(){return S.k>=i});if(S.k<i){}setPlaying(false)}
+$('bPlay').addEventListener('click',function(){setPlaying(!playing)});
+$('bRestart').addEventListener('click',restart);
+$('bStep').addEventListener('click',function(){var n=Math.min(STEPS.length-1,S.k+1);goStep(n)});
+document.querySelectorAll('#camBtns button').forEach(function(b){b.addEventListener('click',function(){setCam(b.dataset.cam,false)})});
+document.querySelectorAll('#spdBtns button').forEach(function(b){b.addEventListener('click',function(){speed=parseFloat(b.dataset.s);document.querySelectorAll('#spdBtns button').forEach(function(x){x.classList.toggle('on',x===b)})})});
+
+// tuning controls
+var tuneEl=$('tune');
+var DEFS=[
+ {k:'mu',label:'Wheel grip (friction coefficient)',min:0.4,max:1.2,step:0.01,fmt:function(v){return v.toFixed(2)},why:'Low grip: wheels slip, robot stops short. High grip: it coasts past.'},
+ {k:'speed',label:'Drive speed',min:15,max:60,step:1,fmt:function(v){return v+' cm/s'},why:'Faster means more coasting distance after the stop command.'},
+ {k:'kp',label:'PID gain Kp (yaw alignment)',min:0.5,max:20,step:0.1,fmt:function(v){return v.toFixed(1)},why:'Low: slow and smooth. High: fast but it rings (oscillates).'},
+ {k:'tol',label:'Spear alignment tolerance',min:2,max:20,step:1,fmt:function(v){return v+' mm'},why:'Tight: waits longer. Loose: locks sooner but with a bigger joint offset.'}
+];
+var outs={};
+DEFS.forEach(function(d){
+ var row=document.createElement('div');row.className='row';
+ row.innerHTML='<label><span></span><output></output></label><input type="range"><p class="why"></p>';
+ row.querySelector('span').textContent=d.label;row.querySelector('.why').textContent=d.why;
+ var inp=row.querySelector('input'),out=row.querySelector('output');
+ inp.min=d.min;inp.max=d.max;inp.step=d.step;inp.value=P[d.k];inp.setAttribute('aria-label',d.label);out.textContent=d.fmt(P[d.k]);
+ inp.addEventListener('input',function(){P[d.k]=parseFloat(inp.value);out.textContent=d.fmt(P[d.k]);paramsChanged()});
+ outs[d.k]={inp:inp,out:out,d:d};tuneEl.appendChild(row);
+});
+(function(){
+ var row=document.createElement('div');row.className='row';
+ row.innerHTML='<label><span>Calibration of the 120 cm command</span></label><div class="seg"><button data-c="0" class="on">Uncalibrated</button><button data-c="1">Calibrated</button></div><p class="why">Calibrated: ticks are scaled so the stop lands near 120 cm and the heading drift is small.</p>';
+ row.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){P.cal=b.dataset.c==='1';row.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});paramsChanged()})});
+ tuneEl.appendChild(row);outs.cal={row:row};
+})();
+$('bDef').addEventListener('click',function(){
+ Object.assign(P,P0);
+ DEFS.forEach(function(d){outs[d.k].inp.value=P[d.k];outs[d.k].out.textContent=d.fmt(P[d.k])});
+ outs.cal.row.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.c==='0')});
+ paramsChanged();
+});
+var chTimer=null;
+function paramsChanged(){updateGauge();drawPlot();clearTimeout(chTimer);chTimer=setTimeout(function(){reset();setPlaying(true)},250)}
+
+function updateGauge(){
+ var m=driveModel(),max=150;
+ $('gT').style.left=(TARGET/max*100)+'%';
+ $('gA').style.left=clamp(m.act/max*100,0,100)+'%';
+ var e=m.act-TARGET;
+ $('gSum').textContent='Target '+TARGET+' cm, predicted actual '+m.act.toFixed(1)+' cm ('+(e>=0?'+':'')+e.toFixed(1)+' cm '+(Math.abs(e)<1.5?'about right':e>0?'overshoot':'undershoot')+'). Heading drift at the stop: '+m.yaw.toFixed(1)+' deg. Encoder ticks sent: '+Math.round(m.cmd/CIRC*CPR)+'.';
+}
+var plot=$('plot'),pctx=plot.getContext('2d');
+function predictAlign(){
+ var th=driveModel().yaw*Math.PI/180,om=0,h=1/120,pts=[[0,th*180/Math.PI]],held=0,td=null,i;
+ for(i=1;i<=9*120;i++){var r=pidStep(th,om,h);th=r[0];om=r[1];
+  if(ARM*Math.sin(Math.abs(th))<P.tol){held+=h;if(held>=0.5&&td==null)td=i*h}else held=0;
+  if(i%4===0)pts.push([i*h,th*180/Math.PI])}
+ return {pts:pts,td:td};
+}
+function drawPlot(){
+ var w=plot.clientWidth,h=plot.clientHeight,dpr=Math.min(window.devicePixelRatio||1,2);
+ if(!w||!h)return;
+ if(plot.width!==Math.round(w*dpr)){plot.width=Math.round(w*dpr);plot.height=Math.round(h*dpr)}
+ var c=pctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+ var pr=predictAlign(),yaw0=driveModel().yaw,ymax=Math.max(yaw0*1.3,2),tolDeg=Math.asin(P.tol/ARM)*180/Math.PI;
+ function X(t){return 34+t/9*(w-42)}
+ function Y(v){return h/2-v/ymax*(h/2-16)}
+ c.fillStyle='rgba(52,211,153,.18)';c.fillRect(34,Y(tolDeg),w-42,Y(-tolDeg)-Y(tolDeg));
+ c.strokeStyle='#3b4f78';c.lineWidth=1;c.beginPath();c.moveTo(34,Y(0));c.lineTo(w-8,Y(0));c.stroke();
+ c.fillStyle='#a3b3cf';c.font='14px system-ui,Arial,sans-serif';c.textBaseline='middle';
+ c.fillText('0',20,Y(0));c.fillText('9 s',w-34,h-9);c.fillText('deg',2,12);
+ c.strokeStyle='#64748b';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();
+ pr.pts.forEach(function(p,i){i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1]))});c.stroke();c.setLineDash([]);
+ if(S&&S.hist&&S.k>=4&&S.hist.length>1){c.strokeStyle='#38bdf8';c.lineWidth=2.5;c.beginPath();
+  S.hist.forEach(function(p,i){i?c.lineTo(X(Math.min(9,p[0])),Y(p[1])):c.moveTo(X(p[0]),Y(p[1]))});c.stroke()}
+ $('pSum').textContent=(pr.td==null?'Does not settle inside the tolerance within 9 s (the run then locks with the offset it has). ':'Predicted: aligned and held after about '+pr.td.toFixed(1)+' s. ')+'Grey dashed = prediction, blue = this run, green band = tolerance ('+tolDeg.toFixed(2)+' deg).';
+}
+
+/* ---------------- main loop ---------------- */
+var last=performance.now(),frame=0,uiT=0;
+function loop(now){
+ var dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(playing){
+  var sd=dt*speed,n=Math.max(1,Math.ceil(sd/(1/60))),h=sd/n;
+  for(var i=0;i<n;i++){update(h);if(S.finished)break}
+  if(S.finished){reset();setPlaying(true)}
+ }
+ stepCam(dt);
+ renderer.render(scene,camera);
+ uiT+=dt;if(uiT>0.1){uiT=0;readouts();if(S.k>=4&&S.k<=5)drawPlot();else if(frame%10===0)drawPlot()}
+ frame++;
+ requestAnimationFrame(loop);
+}
+
+window.__kfq={seek:function(t){fastForward(function(){return S.t>=t});setPlaying(false);readouts();drawPlot()},goStep:goStep,state:function(){return {t:S.t,k:S.k,m:S.m,snap:S.snap,scrolls:S.scrolls,r1:S.r1,r2:S.r2}},params:P,setParam:function(k,v){P[k]=v;paramsChanged()},cam:cam,setCam:setCam};
+
+reset();
+resize();setCam('overview',true);updateGauge();drawPlot();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

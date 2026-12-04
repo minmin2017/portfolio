@@ -201,6 +201,11 @@ section.win>.wrap{position:relative;z-index:1}
 .ivid .b small{display:block;color:var(--gold);font-weight:600;margin:3px 0 6px;font-size:12.5px}
 .ivid .b span{color:var(--mut);font-size:14px;line-height:1.5;display:block}
 
+.simbox{margin:40px 0 8px}
+.simbox h3{font-size:22px;margin-bottom:6px}
+.simbox>p{color:var(--mut);max-width:760px;margin-bottom:14px}
+.simbox iframe{width:100%;height:min(86svh,820px);min-height:560px;border:0;border-radius:18px;background:#0b1220;box-shadow:var(--shadow);outline:3px solid var(--gold2);outline-offset:3px}
+.simbox .btns{margin-top:14px}
 /* ---------- claude ---------- */
 .vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
 .vid{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 18px #1a2a4a10}
@@ -516,7 +521,13 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
       <div class="slider" data-award="🏆 Gold Award"><figure class="slide"><img class="fg" src="assets/abu.jpg" alt="ABU Robocon team with award"><figcaption><b>Best Creative Design Award, Gold</b> — ABU Robocon Thailand Championship.</figcaption></figure><figure class="slide"><img class="fg" src="assets/abu_team2.jpg" alt="Team with the robot"><figcaption><b>The team and our robot.</b></figcaption></figure></div>
       <div><div class="num">04</div><span class="tag">Robotics &amp; control</span><div class="award">🏆 Best Creative Design Award — Gold</div><h3>ABU Robocon 2025 — 5th of 24</h3><ul><li>Planned the system architecture before coding; switched from a ROS2 autonomy plan to a behavior tree to meet the deadline.</li><li>Real engineering problems: gear backlash, PID tuning on a mecanum drive.</li><li>Kept the project moving when attendance dropped — re-planned tasks around the people who showed up.</li></ul><div class="d">Nov 2025 – May 2026</div></div>
     </div>
-        <div class="deck reveal">
+        <div class="simbox reveal">
+      <h3>See the field and the robots in 3D</h3>
+      <p>The mission, as a live 3D animation: both robots leave the start, drive a set distance, assemble the spear together, then head to the Meihua Forest. Press Play, drag to rotate, and move the sliders to see which variables change the result (for example wheel friction making the robot overshoot).</p>
+      <iframe src="assets/robocon_sim.html" title="3D simulation of the Kung Fu Quest field" loading="lazy" allow="fullscreen"></iframe>
+      <div class="btns"><a class="btn pri" href="assets/robocon_sim.html" target="_blank" rel="noopener">Open full screen ↗</a></div>
+    </div>
+    <div class="deck reveal">
       <div class="dh"><h3>The robot, step by step</h3><span>Swipe ← → to read</span></div>
       <div class="dtrack">
 
