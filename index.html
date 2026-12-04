@@ -165,6 +165,7 @@ section.win>.wrap{position:relative;z-index:1}
 .dslide .big{font-size:clamp(34px,6vw,54px);font-weight:800;color:var(--gold);line-height:1.05}
 .dslide img.v{width:100%;border-radius:14px;box-shadow:var(--shadow);aspect-ratio:16/10;object-fit:cover}
 .dslide video.v{width:100%;border-radius:14px;box-shadow:var(--shadow);background:#000;aspect-ratio:4/3;object-fit:contain}
+.dslide img.xt{width:100%;max-width:560px;margin-top:16px;aspect-ratio:16/10;object-fit:cover;border-radius:14px;box-shadow:var(--shadow)}
 .devs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dev{background:#fff8e7;border:1px solid #f0cf86;border-radius:14px;padding:12px 14px}
 .dev b{display:block;font-size:15px;color:var(--tx)}
@@ -355,7 +356,7 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
       <div class="dslide">
         <div><div class="k"><i>🧩</i>Step 2 · The four devices</div>
           <h4>Four parts, one job each</h4>
-          <p>Together they make a machine that can think, move and talk to the operator.</p></div>
+          <p>Together they make a machine that can think, move and talk to the operator.</p><img class="v xt" src="assets/dx_arch.jpg" alt="System architecture of the line" loading="lazy"></div>
         <div class="devs">
           <div class="dev"><em>PLC · AS320T-B</em><b>The brain</b><span>Runs the sequence and the safety interlocks.</span></div>
           <div class="dev"><em>HMI · DOP</em><b>The screen</b><span>Where the operator picks a recipe.</span></div>
@@ -368,7 +369,7 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
         <div><div class="k"><i>🔧</i>Step 3 · The problem</div>
           <h4>Changing product = stopping the line</h4>
           <p>On a filling line, every time the product or bottle size changes, a technician has to stop the machine and adjust it by hand — guide rails, nozzle height, conveyor speed.</p>
-          <p>That takes <b>about an hour or more</b>. In a factory, an hour of a stopped line is a very expensive hour.</p></div>
+          <p>That takes <b>about an hour or more</b>. In a factory, an hour of a stopped line is a very expensive hour.</p><img class="v xt" src="assets/dx_line.jpg" alt="The filling line in the digital twin" loading="lazy"></div>
         <div class="vs"><div class="bad"><small>By hand</small><strong>1 h+</strong><span>line stopped, technician needed</span></div><div class="good"><small>Our idea</small><strong>&lt; 5 min</strong><span>press a button</span></div></div>
       </div>
 
@@ -383,7 +384,7 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
       <div class="dslide">
         <div><div class="k"><i>⚙️</i>Step 5 · How it works</div>
           <h4>One press, four devices working together</h4>
-          <p>Each device does its own part, and the PLC keeps them in the right order.</p></div>
+          <p>Each device does its own part, and the PLC keeps them in the right order.</p><img class="v xt" src="assets/dx_recipe.jpg" alt="HMI recipe screen: pick the 250 ml or 500 ml profile" loading="lazy"></div>
         <div class="stack" style="margin-top:0">
           <div class="node"><span>1 · HMI</span><i>operator picks the recipe</i></div><div class="arrow">▼</div>
           <div class="node"><span>2 · PLC</span><i>runs the sequence safely</i></div><div class="arrow">▼</div>
@@ -396,7 +397,7 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
         <div><div class="k"><i>🎬</i>Step 6 · My part</div>
           <h4>Making the judges <em style="color:var(--gold);font-style:normal">see</em> the machine</h4>
           <p>A machine like this is hard to explain with words alone. My job in the team was to <b>make the judges understand the mechanism</b>.</p>
-          <p>I built a <b>digital twin in Unity</b> and rendered three videos: the whole line, the changeover itself, and the hardware wiring.</p></div>
+          <p>I built a <b>digital twin in Unity</b> and rendered three videos: the whole line, the changeover itself, and the hardware wiring.</p><img class="v xt" src="assets/dx_eco.jpg" alt="Unity digital twin of the packaging line" loading="lazy"></div>
         <img class="v" src="assets/delta_a.jpg" alt="Line overview in Unity" loading="lazy">
       </div>
 
@@ -405,7 +406,7 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
           <div class="big">Top 3 of 12</div>
           <h4 style="margin-top:8px">Finalist, Delta Academy</h4>
           <p>The team was chosen as a finalist after the final pitch. The three videos are right above — tap a thumbnail to play it.</p>
-          <p style="margin-top:16px"><a class="btn pri" href="#dv">▶ Watch the videos</a></p></div>
+          <p style="margin-top:16px"><a class="btn pri" href="#dv">▶ Watch the videos</a></p><img class="v xt" src="assets/dx_dash.jpg" alt="Digital twin dashboard with live telemetry" loading="lazy"></div>
       </div>
 
     </div>
@@ -495,7 +496,7 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
         <div><div class="k"><i>🛠️</i>Behind the scenes</div>
           <h4>I also built the shop's own systems</h4>
           <p><b>Quoting website</b> that works out cost and profit, an <b>AI auto-reply chat</b> for customers, <b>auto-posting</b> for the page, and a <b>purchasing workflow</b>.</p>
-          <p>One person, running the whole business — design, production and software.</p></div>
+          <p>One person, running the whole business — design, production and software.</p><img class="v xt" src="assets/print_h2c.jpg" alt="Bambu H2C printer with AMS" loading="lazy"></div>
       </div>
 
     </div>
@@ -523,7 +524,7 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
         <div><div class="k"><i>🥋</i>Step 1 · The game</div>
           <h4>Kung Fu Quest: two robots, three minutes</h4>
           <p>The theme: robots work as a martial-arts team. <b>Robot 1 and Robot 2 must assemble a weapon together</b> (a spearhead onto a staff), then collect Kung-Fu Scrolls in the Meihua Forest, and finally play Tic-Tac-Toe in the Arena.</p>
-          <p>One match lasts <b>3 minutes</b>, and Robot 2 must be fully autonomous. Every step has to be planned and repeatable.</p></div>
+          <p>One match lasts <b>3 minutes</b>, and Robot 2 must be fully autonomous. Every step has to be planned and repeatable.</p><img class="v xt" src="assets/abu_team2.jpg" alt="The team and our robot" loading="lazy"></div>
       </div>
 
       <div class="dslide">
@@ -558,7 +559,7 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
         <div><div class="k"><i>🏆</i>Step 6 · The team</div>
           <h4>Best Creative Design Award, Gold</h4>
           <p>Our team placed <b>5th of 24</b> at the Thailand championship and won the <b>Gold, Best Creative Design Award</b>.</p>
-          <p>When attendance dropped, I re-planned the tasks around the people who showed up, to keep the project moving.</p></div>
+          <p>When attendance dropped, I re-planned the tasks around the people who showed up, to keep the project moving.</p><img class="v xt" src="assets/abu.jpg" alt="Team with the Gold award" loading="lazy"></div>
       </div>
 
       </div>
