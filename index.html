@@ -164,6 +164,7 @@ section.win>.wrap{position:relative;z-index:1}
 .dslide p b{color:var(--tx)}
 .dslide .big{font-size:clamp(34px,6vw,54px);font-weight:800;color:var(--gold);line-height:1.05}
 .dslide img.v{width:100%;border-radius:14px;box-shadow:var(--shadow);aspect-ratio:16/10;object-fit:cover}
+.dslide video.v{width:100%;border-radius:14px;box-shadow:var(--shadow);background:#000;aspect-ratio:4/3;object-fit:contain}
 .devs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dev{background:#fff8e7;border:1px solid #f0cf86;border-radius:14px;padding:12px 14px}
 .dev b{display:block;font-size:15px;color:var(--tx)}
@@ -512,6 +513,55 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
     <div class="row reveal win" id="abu" data-mark="🏆">
       <div class="slider" data-award="🏆 Gold Award"><figure class="slide"><img class="fg" src="assets/abu.jpg" alt="ABU Robocon team with award"><figcaption><b>Best Creative Design Award, Gold</b> — ABU Robocon Thailand Championship.</figcaption></figure><figure class="slide"><img class="fg" src="assets/abu_team2.jpg" alt="Team with the robot"><figcaption><b>The team and our robot.</b></figcaption></figure></div>
       <div><div class="num">04</div><span class="tag">Robotics &amp; control</span><div class="award">🏆 Best Creative Design Award — Gold</div><h3>ABU Robocon 2025 — 5th of 24</h3><ul><li>Planned the system architecture before coding; switched from a ROS2 autonomy plan to a behavior tree to meet the deadline.</li><li>Real engineering problems: gear backlash, PID tuning on a mecanum drive.</li><li>Kept the project moving when attendance dropped — re-planned tasks around the people who showed up.</li></ul><div class="d">Nov 2025 – May 2026</div></div>
+    </div>
+        <div class="deck reveal">
+      <div class="dh"><h3>The robot, step by step</h3><span>Swipe ← → to read</span></div>
+      <div class="dtrack">
+
+      <div class="dslide solo">
+        <div><div class="k"><i>🥋</i>Step 1 · The game</div>
+          <h4>Kung Fu Quest: two robots, three minutes</h4>
+          <p>The theme: robots work as a martial-arts team. <b>Robot 1 and Robot 2 must assemble a weapon together</b> (a spearhead onto a staff), then collect Kung-Fu Scrolls in the Meihua Forest, and finally play Tic-Tac-Toe in the Arena.</p>
+          <p>One match lasts <b>3 minutes</b>, and Robot 2 must be fully autonomous. Every step has to be planned and repeatable.</p></div>
+      </div>
+
+      <div class="dslide">
+        <div><div class="k"><i>🤝</i>Step 2 · Teamwork</div>
+          <h4>Assembling the spear: a mechanism built for it</h4>
+          <p>One robot holds the staff, the other brings the spearhead, and they have to meet in exactly the right place without touching each other.</p>
+          <p>This is a test of the printed mechanism docking the parts together.</p></div>
+        <video class="v auto" muted loop playsinline controls preload="none" poster="assets/abu_spear_assembly.jpg" src="assets/abu_spear_assembly.mp4"></video>
+      </div>
+
+      <div class="dslide solo">
+        <div><div class="k"><i>🧠</i>Step 3 · The plan</div>
+          <h4>Plan the system first, then code</h4>
+          <p>Before writing code I planned the architecture. We started with a <b>ROS2 autonomy plan</b>, but to meet the deadline I switched to a <b>behavior tree</b>: a clear list of steps and fallbacks that is easier to test and fix.</p></div>
+      </div>
+
+      <div class="dslide">
+        <div><div class="k"><i>🧭</i>Step 4 · Navigation</div>
+          <h4>Trying ROS2 Nav2 for autonomous driving</h4>
+          <p>Here is the ROS2 navigation stack running on a screen: the <b>map</b>, the robot's <b>position estimate</b> (green dots), safety margins around walls and the <b>planned path</b>.</p>
+          <p>It showed what autonomy could do, and how much tuning it needs.</p></div>
+        <video class="v auto" muted loop playsinline controls preload="none" poster="assets/abu_nav2.jpg" src="assets/abu_nav2.mp4"></video>
+      </div>
+
+      <div class="dslide solo">
+        <div><div class="k"><i>⚙️</i>Step 5 · Real problems</div>
+          <h4>Where the engineering got hard</h4>
+          <p><b>Gear backlash</b> made mechanisms move loosely. <b>PID tuning on a mecanum drive</b> was needed to make the robot go where we told it. Even a wheel's friction changes how far it really travels, so distances must be measured, not assumed.</p></div>
+      </div>
+
+      <div class="dslide solo">
+        <div><div class="k"><i>🏆</i>Step 6 · The team</div>
+          <h4>Best Creative Design Award, Gold</h4>
+          <p>Our team placed <b>5th of 24</b> at the Thailand championship and won the <b>Gold, Best Creative Design Award</b>.</p>
+          <p>When attendance dropped, I re-planned the tasks around the people who showed up, to keep the project moving.</p></div>
+      </div>
+
+      </div>
+      <div class="dnav"><button class="dprev" aria-label="Previous">‹</button><div class="ddots"></div><span class="dcount"></span><button class="dnext" aria-label="Next">›</button></div>
     </div>
     <div class="row reveal win" id="ntu" data-mark="🏅">
       <div class="slider" data-award="🏅 Honorable Mention"><figure class="slide"><img class="fg" src="assets/ntu_me.jpg" alt="At the NTU Hackathon"><figcaption><b>NTU Hackathon</b> — Innovating Functional Recovery.</figcaption></figure><figure class="slide"><img class="fg" src="assets/ntu_unity.jpg" alt="Unity game scene"><figcaption><b>The rehab game</b> built in Unity.</figcaption></figure><figure class="slide"><img class="fg" src="assets/ntu_rig.jpg" alt="Prototype rig"><figcaption><b>Quick prototype rig</b> for the exercise input.</figcaption></figure></div>
