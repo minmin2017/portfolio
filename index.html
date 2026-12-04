@@ -148,6 +148,42 @@ section.win>.wrap{position:relative;z-index:1}
 .node i{color:var(--gold);font-style:normal;text-align:right;font-weight:400}
 .arrow{text-align:center;color:var(--gold2);line-height:1;font-size:12px}
 
+/* ---------- story deck (swipe slides) ---------- */
+.deck{margin-top:46px}
+.deck .dh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.deck .dh h3{font-size:22px;line-height:1.25}
+.deck .dh span{font-size:13px;color:#7a520a;font-weight:600}
+.dtrack{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:4px 2px 10px}
+.dtrack::-webkit-scrollbar{display:none}
+.dslide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;background:#fff;border:1px solid #f0cf86;border-radius:22px;padding:30px 30px 32px;box-shadow:var(--shadow);display:grid;grid-template-columns:1.05fr 1fr;gap:30px;align-items:center}
+.dslide.solo{grid-template-columns:1fr}
+.dslide .k{display:flex;align-items:center;gap:10px;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:10px}
+.dslide .k i{font-style:normal;font-size:22px;letter-spacing:0}
+.dslide h4{font-size:clamp(22px,3vw,30px);line-height:1.2;margin-bottom:12px}
+.dslide p{color:var(--mut);font-size:17px;margin-top:10px}
+.dslide p b{color:var(--tx)}
+.dslide .big{font-size:clamp(34px,6vw,54px);font-weight:800;color:var(--gold);line-height:1.05}
+.dslide img.v{width:100%;border-radius:14px;box-shadow:var(--shadow);aspect-ratio:16/10;object-fit:cover}
+.devs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dev{background:#fff8e7;border:1px solid #f0cf86;border-radius:14px;padding:12px 14px}
+.dev b{display:block;font-size:15px;color:var(--tx)}
+.dev em{display:block;font-style:normal;font-size:12px;color:var(--gold);font-weight:700;margin:1px 0 4px}
+.dev span{display:block;font-size:13.5px;line-height:1.4;color:var(--mut)}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vs div{border-radius:16px;padding:16px;text-align:center}
+.vs .bad{background:#fdecec;border:1px solid #f1c3c3}
+.vs .good{background:#e9f7ec;border:1px solid #b7e0c0}
+.vs small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:700}
+.vs strong{display:block;font-size:clamp(24px,4.4vw,36px);line-height:1.15;margin:4px 0}
+.vs span{font-size:13.5px;color:var(--mut)}
+.dnav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6px}
+.dnav button{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--gold);background:#fff;color:var(--gold);font-size:22px;cursor:pointer;line-height:1}
+.dnav button:active{background:#fbf3e3}
+.ddots{display:flex;gap:7px;align-items:center}
+.ddots b{width:9px;height:9px;border-radius:99px;background:#d9c493;cursor:pointer;transition:width .3s,background .3s}
+.ddots b.on{width:26px;background:var(--gold2)}
+.dcount{font-size:13px;color:var(--mut);min-width:44px;text-align:center}
+
 /* ---------- claude ---------- */
 .vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
 .vid{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 6px 18px #1a2a4a10}
@@ -210,6 +246,9 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
   .row.win{margin:18px -12px;padding:26px 14px}
   section.win::before,.row.win::before{font-size:140px}
   .row,.row:nth-child(even),.feature,.two,.resume{grid-template-columns:1fr}
+  .dslide{grid-template-columns:1fr;padding:24px 20px 26px;gap:18px}
+  .dslide p{font-size:17.5px}
+  .dtrack{gap:12px}
   .resume{gap:28px}
   .row:nth-child(even) .slider{order:0}
   .arr{opacity:1}
@@ -283,6 +322,78 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
         <div class="node"><span>Inverter</span><i>conveyor speed per recipe</i></div>
       </div>
     </div>
+  </div>
+
+  <div class="deck reveal" id="deltaDeck">
+    <div class="dh"><h3>The story, step by step</h3><span>Swipe ← → to read</span></div>
+    <div class="dtrack">
+
+      <div class="dslide">
+        <div><div class="k"><i>🎓</i>Step 1 · The program</div>
+          <h4>Delta Academy: learn the tools, then build something real</h4>
+          <p>I applied to <b>Delta Academy</b> and got in. First came a few days of hands-on training on <b>Delta's PLC programming</b> and the four devices that make up a real automated machine.</p>
+          <p>Then the real question: <b>if we were starting a business, what could we build with these four?</b></p></div>
+        <img class="v" src="assets/delta_c.jpg" alt="Delta hardware wired up" loading="lazy">
+      </div>
+
+      <div class="dslide">
+        <div><div class="k"><i>🧩</i>Step 2 · The four devices</div>
+          <h4>Four parts, one job each</h4>
+          <p>Together they make a machine that can think, move and talk to the operator.</p></div>
+        <div class="devs">
+          <div class="dev"><em>PLC · AS320T-B</em><b>The brain</b><span>Runs the sequence and the safety interlocks.</span></div>
+          <div class="dev"><em>HMI · DOP</em><b>The screen</b><span>Where the operator picks a recipe.</span></div>
+          <div class="dev"><em>Servo · ASD-A3</em><b>The precise mover</b><span>Moves parts to an exact position.</span></div>
+          <div class="dev"><em>Inverter · MS300</em><b>The speed control</b><span>Sets the conveyor speed.</span></div>
+        </div>
+      </div>
+
+      <div class="dslide">
+        <div><div class="k"><i>🔧</i>Step 3 · The problem</div>
+          <h4>Changing product = stopping the line</h4>
+          <p>On a filling line, every time the product or bottle size changes, a technician has to stop the machine and adjust it by hand — guide rails, nozzle height, conveyor speed.</p>
+          <p>That takes <b>about an hour or more</b>. In a factory, an hour of a stopped line is a very expensive hour.</p></div>
+        <div class="vs"><div class="bad"><small>By hand</small><strong>1 h+</strong><span>line stopped, technician needed</span></div><div class="good"><small>Our idea</small><strong>&lt; 5 min</strong><span>press a button</span></div></div>
+      </div>
+
+      <div class="dslide">
+        <div><div class="k"><i>💡</i>Step 4 · Our idea</div>
+          <h4>Zero-Downtime Changeover Retrofit</h4>
+          <p>Don't buy a new machine. <b>Upgrade the one the factory already has.</b> Add our controller and software, and the machine learns to set itself up.</p>
+          <p>The operator picks the new recipe and presses change. <b>No technician, no spanners, no long wait.</b></p></div>
+        <img class="v" src="assets/delta_b.jpg" alt="Changeover in the digital twin" loading="lazy">
+      </div>
+
+      <div class="dslide">
+        <div><div class="k"><i>⚙️</i>Step 5 · How it works</div>
+          <h4>One press, four devices working together</h4>
+          <p>Each device does its own part, and the PLC keeps them in the right order.</p></div>
+        <div class="stack" style="margin-top:0">
+          <div class="node"><span>1 · HMI</span><i>operator picks the recipe</i></div><div class="arrow">▼</div>
+          <div class="node"><span>2 · PLC</span><i>runs the sequence safely</i></div><div class="arrow">▼</div>
+          <div class="node"><span>3 · Servo</span><i>sets rail width &amp; nozzle height</i></div>
+          <div class="node"><span>4 · Inverter</span><i>sets conveyor speed</i></div>
+        </div>
+      </div>
+
+      <div class="dslide">
+        <div><div class="k"><i>🎬</i>Step 6 · My part</div>
+          <h4>Making the judges <em style="color:var(--gold);font-style:normal">see</em> the machine</h4>
+          <p>A machine like this is hard to explain with words alone. My job in the team was to <b>make the judges understand the mechanism</b>.</p>
+          <p>I built a <b>digital twin in Unity</b> and rendered three videos: the whole line, the changeover itself, and the hardware wiring.</p></div>
+        <img class="v" src="assets/delta_a.jpg" alt="Line overview in Unity" loading="lazy">
+      </div>
+
+      <div class="dslide">
+        <div><div class="k"><i>🏆</i>Step 7 · The result</div>
+          <div class="big">Top 3 of 12</div>
+          <h4 style="margin-top:8px">Finalist, Delta Academy</h4>
+          <p>The team was chosen as a finalist after the final pitch. The three videos are right above — tap a thumbnail to play it.</p>
+          <p style="margin-top:16px"><a class="btn pri" href="#dv">▶ Watch the videos</a></p></div>
+      </div>
+
+    </div>
+    <div class="dnav"><button class="dprev" aria-label="Previous">‹</button><div class="ddots"></div><span class="dcount"></span><button class="dnext" aria-label="Next">›</button></div>
   </div>
 </div></section>
 
@@ -499,6 +610,20 @@ const dv = document.getElementById('dv');
 document.querySelectorAll('.pick button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.pick button').forEach(x => x.classList.toggle('on', x === b));
   dv.poster = b.dataset.poster; dv.src = b.dataset.src; dv.play().catch(() => {});
+});
+
+// story decks: native scroll-snap swipe + dots, arrows, counter
+document.querySelectorAll('.deck').forEach(d => {
+  const tr = d.querySelector('.dtrack'), sl = [...tr.children], dots = d.querySelector('.ddots'), cnt = d.querySelector('.dcount');
+  sl.forEach((_, i) => { const b = document.createElement('b'); b.onclick = () => go(i); dots.appendChild(b); });
+  const step = () => sl[0].offsetWidth + (parseFloat(getComputedStyle(tr).columnGap) || 0);
+  const cur = () => Math.max(0, Math.min(sl.length - 1, Math.round(tr.scrollLeft / step())));
+  function go(i) { tr.scrollTo({ left: Math.max(0, Math.min(sl.length - 1, i)) * step(), behavior: reduce ? 'auto' : 'smooth' }); }
+  function ui() { const i = cur(); [...dots.children].forEach((b, k) => b.classList.toggle('on', k === i)); cnt.textContent = (i + 1) + ' / ' + sl.length; }
+  tr.addEventListener('scroll', () => requestAnimationFrame(ui), { passive: true });
+  d.querySelector('.dprev').onclick = () => go(cur() - 1);
+  d.querySelector('.dnext').onclick = () => go(cur() + 1);
+  addEventListener('resize', ui); ui();
 });
 
 // YouTube: load when first seen, autoplay (muted until sound is allowed); pause when scrolled away
