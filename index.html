@@ -98,6 +98,19 @@ section.win>.wrap{position:relative;z-index:1}
 .snd-btn{position:absolute;left:0;right:0;bottom:14px;margin:auto;width:max-content;z-index:4;border:0;border-radius:999px;padding:9px 18px;background:#000c;color:#fff;font:600 14px/1.2 inherit;cursor:pointer;box-shadow:0 6px 18px #0006;animation:bob 2s ease-in-out infinite}
 .snd-btn[hidden]{display:none}
 
+/* ---------- hero: intro clips with Thai subtitles ---------- */
+.hv{max-width:760px;margin:16px auto 0;padding:0 16px;animation:up .8s .3s both}
+.hv-frame{position:relative;border-radius:18px;overflow:hidden;background:#000;outline:3px solid var(--gold2);outline-offset:3px;box-shadow:0 0 40px #e0a84a44,var(--shadow)}
+.hv video{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+.hv video::cue{font-size:clamp(15px,3.6vw,24px);background:#000b;color:#fff}
+.hv .snd-btn{top:12px;bottom:auto}
+.hv-cap{position:absolute;left:4%;right:4%;bottom:clamp(44px,11%,64px);z-index:3;text-align:center;pointer-events:none}
+.hv-cap span{display:inline;padding:.12em .45em;border-radius:6px;background:#000000b8;color:#fff;font:600 clamp(14px,3.7vw,24px)/1.5 "Noto Sans Thai","Leelawadee UI","Segoe UI",sans-serif;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hv-cap:empty{display:none}
+.hv-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.hv-tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:600 13px/1.2 inherit;color:var(--mut);cursor:pointer;box-shadow:0 4px 14px #1a2a4a12}
+.hv-tabs button.on{background:linear-gradient(135deg,#f8dc8f,#e0a84a 60%,#c98a1a);color:#1a1205;border-color:transparent}
+
 /* ---------- marquee strip ---------- */
 .marquee{overflow:hidden;padding:22px 0;background:#fff;border-top:1px solid var(--line);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .mtrack{display:flex;gap:14px;width:max-content;animation:marquee 70s linear infinite}
@@ -292,6 +305,18 @@ nav a.cv:hover{color:#fff;background:var(--gold2)}
     <div class="eyebrow"><img src="assets/logos/kmitl.png" alt="KMITL">Mechatronics Engineering · KMITL</div>
     <h1>Witchayaphat Pakkhemaya</h1>
     <p class="lead">I design machines and make them run — tap a circle to jump to the work.</p>
+  </div>
+  <div class="hv">
+    <div class="hv-frame">
+      <video id="hvv" class="auto snd" muted playsinline controls preload="auto" poster="assets/intro_clip1.jpg" src="assets/intro_clip1.mp4"><track kind="subtitles" srclang="th" label="ไทย" src="assets/intro_clip1.th.vtt" default></video>
+      <div class="hv-cap"></div>
+      <button class="snd-btn">🔊 Tap for sound</button>
+    </div>
+    <div class="hv-tabs">
+      <button class="on" data-clip="intro_clip1">▶ Meet me · 1 min</button>
+      <button data-clip="intro_clip2">▶ Delta &amp; ABU Robocon</button>
+      <button data-clip="intro_clip3">▶ My 3D-printing work</button>
+    </div>
   </div>
   <div class="orbit">
     <svg class="spokes" viewBox="0 0 100 100" aria-hidden="true"></svg>
@@ -750,6 +775,37 @@ function applySound() {
 // hide the buttons a moment later, so the tap that enabled sound doesn't land on the player and pause it
 ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { if (!soundOK) { soundOK = true; applySound(); setTimeout(showButtons, 600); } }, { capture: true }));
 document.querySelectorAll('.snd-btn').forEach(b => b.addEventListener('click', () => { soundOK = true; applySound(); showButtons(); }));
+
+// hero intro clips: Thai subtitles drawn from the .vtt into our own caption box
+// (::cue styling is unreliable on iOS), native captions only in fullscreen; clips play one after another
+const hvv = document.getElementById('hvv');
+if (hvv) {
+  const cap = document.querySelector('.hv-cap'), tabs = [...document.querySelectorAll('.hv-tabs button')];
+  const full = () => !!(document.fullscreenElement || hvv.webkitDisplayingFullscreen);
+  const bind = () => {
+    const t = hvv.textTracks[0]; if (!t) return;
+    t.mode = full() ? 'showing' : 'hidden';
+    t.oncuechange = () => {
+      cap.textContent = '';
+      if (full() || !t.activeCues || !t.activeCues.length) return;
+      const s = document.createElement('span'); s.textContent = [...t.activeCues].map(c => c.text).join(' '); cap.append(s);
+    };
+  };
+  const pick = (b, play) => {
+    tabs.forEach(x => x.classList.toggle('on', x === b));
+    const n = b.dataset.clip; cap.textContent = '';
+    hvv.querySelectorAll('track').forEach(t => t.remove());
+    const tr = document.createElement('track');
+    Object.assign(tr, { kind: 'subtitles', srclang: 'th', label: 'ไทย', src: `assets/${n}.th.vtt`, default: true });
+    hvv.poster = `assets/${n}.jpg`; hvv.src = `assets/${n}.mp4`; hvv.append(tr); bind();
+    if (play) hvv.play().catch(() => {});
+  };
+  bind(); hvv.textTracks.onaddtrack = bind;
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(e => document.addEventListener(e, bind));
+  ['webkitbeginfullscreen', 'webkitendfullscreen'].forEach(e => hvv.addEventListener(e, () => setTimeout(bind, 50)));
+  tabs.forEach(b => b.addEventListener('click', () => pick(b, true)));
+  hvv.addEventListener('ended', () => { const i = tabs.findIndex(x => x.classList.contains('on')); pick(tabs[(i + 1) % tabs.length], true); });
+}
 
 // videos: play while on screen, pause when scrolled away
 const vio = new IntersectionObserver(es => es.forEach(e => {
