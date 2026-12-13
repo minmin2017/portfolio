@@ -243,6 +243,10 @@ code{background:#f6efe0;border:1px solid #ecdcb8;border-radius:5px;padding:0 6px
 .two ul{margin-left:18px;color:var(--mut)}
 footer{padding:60px 0 50px;border-top:1px solid var(--line);text-align:center;color:var(--mut);background:#fff}
 footer a{color:var(--gold);font-weight:600}
+.vclips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:22px}
+.vclips figure{margin:0}
+.vclips video{width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:14px;box-shadow:var(--shadow)}
+.vclips figcaption{font-size:14px;line-height:1.4;color:var(--mut);margin-top:8px}
 footer .tm{font-size:12px;margin-top:28px;color:#8a94a8}
 nav a.cv{color:#fff;background:var(--gold);padding:4px 12px;border-radius:999px;font-weight:600}
 nav a.cv:hover{color:#fff;background:var(--gold2)}
@@ -611,6 +615,9 @@ body.present .pbtn{display:none}
     </div>
     <div class="dnav"><button class="dprev" aria-label="Previous">‹</button><div class="ddots"></div><span class="dcount"></span><button class="dnext" aria-label="Next">›</button></div>
   </div>
+  <div class="vclips reveal">
+    <figure><video muted loop playsinline controls preload="none" poster="assets/print_material_test.jpg" src="assets/print_material_test.mp4"></video><figcaption><b>Material test</b> — handling a printed dark strip with pliers (clip trimmed to 45 s).</figcaption></figure>
+  </div>
 </div></section>
 
 <section id="work"><div class="wrap">
@@ -768,6 +775,13 @@ body.present .pbtn{display:none}
     <div class="row reveal" id="labs">
       <div class="slider"><figure class="slide"><img class="fg" src="assets/lab_cnc_plc.jpg" alt="PLC-controlled CNC lab"><figcaption><b>Siemens PLC lab</b> — controlling a CNC.</figcaption></figure><figure class="slide"><img class="fg" src="assets/lab_scope.jpg" alt="Oscilloscope"><figcaption><b>Electronics lab</b> — reading real signals.</figcaption></figure></div>
       <div><div class="num">09</div><span class="tag">Labs</span><div class="brands"><img src="assets/logos/siemens.svg" alt="Siemens"></div><h3>Mechatronics labs</h3><p>Siemens PLC labs controlling a CNC and tank-level process, plus electronics labs on the oscilloscope.</p><div class="d">2024 – present</div></div>
+    </div>
+    <div class="vclips reveal">
+      <figure><video muted loop playsinline controls preload="none" poster="assets/lab_tank_hmi.jpg" src="assets/lab_tank_hmi.mp4"></video><figcaption><b>Tank-level lab</b> — laptop screen with SV, PV and pump-speed gauges beside the lab trainer.</figcaption></figure>
+      <figure><video muted loop playsinline controls preload="none" poster="assets/lab_cnc_pc_control.jpg" src="assets/lab_cnc_pc_control.mp4"></video><figcaption><b>Small CNC on a lab bench</b> — a laptop control screen with X / Y / Z axis fields next to the machine.</figcaption></figure>
+      <figure><video muted loop playsinline controls preload="none" poster="assets/lab_siemens_hmi_cylinder.jpg" src="assets/lab_siemens_hmi_cylinder.mp4"></video><figcaption><b>Siemens HMI screen</b> on a laptop, with a pneumatic cylinder rig on the bench.</figcaption></figure>
+      <figure><video muted loop playsinline controls preload="none" poster="assets/lab_hmi_two_cylinders.jpg" src="assets/lab_hmi_two_cylinders.mp4"></video><figcaption><b>Two-cylinder screen</b> — a laptop display showing two cylinders next to the pneumatic rig.</figcaption></figure>
+      <figure><video muted loop playsinline controls preload="none" poster="assets/lab_scl_cylinder.jpg" src="assets/lab_scl_cylinder.mp4"></video><figcaption><b>My own SCL program</b> — code in the editor, then a PLC trainer driving a pneumatic cylinder.</figcaption></figure>
     </div>
   </div>
 </div></section>
