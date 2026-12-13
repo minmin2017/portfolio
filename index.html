@@ -748,7 +748,14 @@ body.present .pbtn{display:none}
 
     <div class="row reveal" id="pid">
       <div class="slider"><figure class="slide"><img class="fg" src="assets/line_follower.jpg" alt="Line-following robot"><figcaption><b>Line-following robot</b> with path memory (ESP32).</figcaption></figure><figure class="slide"><img class="fg" src="assets/pid_demo.jpg" alt="PID tuning demo"><figcaption><b>Showing a control system</b> — live PID tuning demo.</figcaption></figure></div>
-      <div><div class="num">06</div><span class="tag">Control</span><h3>PID control &amp; real debugging</h3><p>Where I learned PID — and that the real system never behaves like the program in my head. Measuring, debugging and retuning became the habit. Presented a control-systems project at the KMITL Main Auditorium.</p></div>
+      <div><div class="num">06</div><span class="tag">Control</span><h3>PID control &amp; real debugging</h3><p>Where I learned PID — and that the real system never behaves like the program in my head. Measuring, debugging and retuning became the habit. Presented a control-systems project at the KMITL Main Auditorium.</p>
+        <div class="simbox pidsim">
+          <h3>Line-following car: explore, learn, run</h3>
+          <p>A 2D bird's-eye simulation of the line-following car on a random track. It follows the line with PID, turns left at every junction while it records the path, returns HOME and blinks, then drives A, B, C and back using what it learned. Tabs: the simulation, the problems I hit (turning by timer), and what I learned about PID. Schematic physics, not the real robot's code.</p>
+          <iframe src="assets/pid_sim.html" title="2D simulation of the line-following car with PID, path learning and PID step-response tuning" loading="lazy" allow="fullscreen"></iframe>
+          <div class="btns"><a class="btn pri" href="assets/pid_sim.html" target="_blank" rel="noopener">Open full screen ↗</a></div>
+        </div>
+      </div>
     </div>
     <div class="row reveal" id="intern">
       <div class="slider"><figure class="slide"><img class="fg" src="assets/plc_wiring.jpg" alt="PLC wiring"><figcaption><b>PLC wiring.</b></figcaption></figure></div>

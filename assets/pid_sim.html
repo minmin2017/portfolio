@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Line-following robot: explore, learn, run (PID simulation)</title>
+<style>
+:root{--bg:#0b1220;--panel:#121c30;--panel2:#18243d;--line:#26365a;--tx:#e8eef9;--mut:#a3b3cf;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:hidden}
+.wrap{max-width:1200px;margin:0 auto;padding:8px 10px 28px}
+h1{font-size:19px;margin:2px 0 2px;line-height:1.25}
+h3{font-size:16px;margin:12px 0 4px}
+p{margin:6px 0}
+.note{color:var(--mut);font-size:14px;margin:0 0 6px}
+.note b{color:var(--warn);font-weight:600}
+.tabs{display:flex;gap:4px;margin:6px 0 8px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border-radius:10px 10px 0 0;border-bottom:0;min-height:46px;font-weight:600;padding:6px 4px;font-size:14px}
+.tabs button.on{background:#0e4a6b;border-color:var(--acc)}
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.tabs button{font-size:16px}}
+.stage{position:sticky;top:0;z-index:5;background:var(--bg);padding:2px 0 4px}
+@media(min-width:900px){.stage{position:static}}
+#view{position:relative;aspect-ratio:5/4;width:min(100%,calc(44vh*1.25));width:min(100%,calc(44svh*1.25));margin:0 auto;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#f3efe6}
+@media(min-width:900px){#view{width:100%}}
+canvas{display:block;width:100%}
+#cv{height:100%}
+#hState{position:absolute;left:6px;top:6px;background:rgba(8,14,28,.85);color:#fff;border-radius:8px;padding:2px 9px;font-weight:700;font-size:14px;max-width:calc(100% - 12px)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+button,.btn{min-height:44px;min-width:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--tx);font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--acc)}
+button.on{background:#0e4a6b;border-color:var(--acc)}
+button.pri{background:#0b6cb0;border-color:#38bdf8;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{padding:6px 10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:10px}
+.col .panel:last-child{margin-bottom:0}
+.panel h2{font-size:14px;margin:0 0 6px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:14px}
+.kv>div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #1d2b4a;padding:1px 0}
+.kv span:first-child{color:var(--mut)}
+.kv .v{font-family:ui-monospace,Consolas,monospace;color:var(--tx);text-align:right}
+.full{grid-column:1/-1}
+#path,#simp{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;color:var(--acc);display:block;text-align:left;max-height:4.6em;overflow:auto}
+.blk{display:block!important}.blk>span:first-child{display:block}
+.stline{margin-top:6px;font-weight:700;font-size:16px;color:#fff;background:#0e4a6b;border:1px solid var(--acc);border-radius:10px;padding:6px 10px}
+.pidin{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(min-width:700px){.pidin{grid-template-columns:repeat(4,1fr)}}
+.pidin label{font-size:13px;color:var(--mut);display:block}
+.pidin input{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:#0d1730;color:var(--tx);font:inherit;font-size:16px;padding:0 8px;text-align:center}
+.chips{display:flex;gap:6px}
+.chip{display:inline-block;min-width:26px;text-align:center;border-radius:7px;padding:0 6px;border:1px solid var(--line);color:var(--mut);font-weight:700}
+.chip.m{border-color:var(--warn);color:var(--warn)}
+.chip.d{background:#065f46;border-color:var(--ok);color:#fff}
+.bad{color:var(--bad)!important;font-weight:700}
+.sl{display:grid;grid-template-columns:78px 1fr 56px;align-items:center;gap:8px;min-height:44px}
+.sl label{font-size:14px;color:var(--mut)}
+.sl output{font-family:ui-monospace,Consolas,monospace;font-size:14px;text-align:right}
+input[type=range]{width:100%;height:44px;accent-color:#38bdf8;margin:0}
+.wts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wts label{font-size:12px;color:var(--mut);display:block;text-align:center}
+.wts input{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:#0d1730;color:var(--tx);font:inherit;text-align:center}
+.small{font-size:13px;color:var(--mut)}
+#chart,.cnv{border-radius:8px;background:#0d1730}
+#chart{height:84px}
+.legend{font-size:14px;color:var(--mut)}
+.legend ul,.prose ul{margin:4px 0 0 18px;padding:0}
+.legend li,.prose li{margin:3px 0}
+.legend b,.prose b{color:var(--tx)}
+details summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--mut);font-weight:600}
+.col{display:flex;flex-direction:column;min-width:0}
+.col>.panel,.col>.stage{margin-bottom:10px}
+.prose{font-size:15px;color:#cfd9ec}
+.code{font-family:ui-monospace,Consolas,monospace;background:#0d1730;border:1px solid #1d2b4a;border-radius:8px;padding:6px 8px;display:block;overflow-x:auto;font-size:14px;color:#e8eef9;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.card h2{margin:0 0 4px;font-size:18px}
+.card .lab{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--acc);margin-top:8px;font-weight:700}
+.pat{display:flex;gap:6px;margin:6px 0}
+.pat span{flex:1;text-align:center;border-radius:8px;padding:6px 2px;border:2px solid var(--line);font-weight:700;font-size:14px;color:var(--mut)}
+.pat span.on{border-color:var(--warn);color:#fff;background:#3a2f0b}
+.pat span.done{border-color:var(--ok);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px;font-family:ui-monospace,Consolas,monospace}
+th,td{border:1px solid #26365a;padding:3px 4px;text-align:center}
+th{color:var(--mut);font-weight:600;background:#0d1730}
+.big{font-size:20px;font-weight:800;text-align:center;padding:8px;border-radius:10px;margin:6px 0;border:2px solid var(--line)}
+.big.ok{border-color:var(--ok);color:var(--ok)}
+.big.no{border-color:var(--warn);color:var(--warn)}
+.big.un{border-color:var(--bad);color:var(--bad)}
+.mt{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:14px}
+.mt div{display:flex;justify-content:space-between;border-bottom:1px solid #1d2b4a}
+.mt .v{font-family:ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Line-following robot: explore, learn, run</h1>
+  <p class="note"><b>Schematic simulation - simplified physics, not the real robot's code or measured gains.</b></p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="sim" class="on">Simulation</button>
+    <button role="tab" data-tab="pid">PID Graph</button>
+    <button role="tab" data-tab="prob">Problems</button>
+    <button role="tab" data-tab="learn">What I learned</button>
+  </div>
+
+  <!-- ============ SIMULATION ============ -->
+  <section id="tab-sim" class="main">
+    <div class="col">
+      <div class="stage">
+        <div id="view"><canvas id="cv"></canvas></div>
+        <div id="rState" class="stline">-</div>
+        <div class="bar">
+          <button id="bGo" class="pri">Start</button>
+          <button id="bReset">Reset</button>
+          <div class="seg" id="spd"><button data-s="1">x1</button><button data-s="2" class="on">x2</button><button data-s="4">x4</button></div>
+          <button id="bNew">New random track</button>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <div class="kv">
+          <div><span>Error</span><span class="v" id="rErr">0</span></div>
+          <div><span>Goals</span><span class="chips"><span class="chip" id="gA">A</span><span class="chip" id="gB">B</span><span class="chip" id="gC">C</span></span></div>
+          <div class="full blk"><span>PATH (recorded)</span><span id="path" class="v">-</span></div>
+          <div class="full blk"><span>SIMPLIFIED PATH</span><span id="simp" class="v">-</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="sl"><label for="kp">Kp</label><input id="kp" type="range" min="0" max="80" step="0.5" value="15"><output id="kpo"></output></div>
+        <div class="sl"><label for="ki">Ki</label><input id="ki" type="range" min="0" max="30" step="0.1" value="0"><output id="kio"></output></div>
+        <div class="sl"><label for="kd">Kd</label><input id="kd" type="range" min="0" max="12" step="0.1" value="1.5"><output id="kdo"></output></div>
+        <div class="sl"><label for="bs">Base speed</label><input id="bs" type="range" min="60" max="260" step="5" value="150"><output id="bso"></output></div>
+      </div>
+      <div class="panel">
+        <details id="det"><summary>Details</summary>
+        <div class="bar"><button id="bStep">Step</button><button id="bNoise" aria-pressed="false">Noise: off</button><button id="bGood">Default gains</button><button id="bBad">Try bad gains (Kd=0, Kp high)</button></div>
+        <p class="small">Seed <span id="seedTxt">-</span>. Green line = map the car has learned.</p>
+        <div class="kv">
+          <div class="full"><span>4 sensors (left to right)</span><span class="v" id="rBits">-</span></div>
+          <div><span>Time</span><span class="v" id="rTime">0.0 s</span></div>
+          <div><span>P term</span><span class="v" id="rP">0</span></div>
+          <div><span>I term</span><span class="v" id="rI">0</span></div>
+          <div><span>D term</span><span class="v" id="rD">0</span></div>
+          <div><span>LED</span><span class="v" id="rLed">off</span></div>
+          <div><span>Left motor</span><span class="v" id="rVL">0</span></div>
+          <div><span>Right motor</span><span class="v" id="rVR">0</span></div>
+          <div class="full"><span>Line</span><span class="v" id="rLine">-</span></div>
+          <div class="full"><span>Turn status</span><span class="v" id="rTurn">-</span></div>
+          <div class="full"><span>Last turn finished by</span><span class="v" id="rLast">-</span></div>
+          <div class="full"><span>Junction turns / failed</span><span class="v" id="rCnt">0 / 0</span></div>
+          <div class="full"><span>Map learned</span><span class="v" id="rMap">0 segments</span></div>
+        </div>
+        <h2 style="margin-top:8px">Turn logic at junctions</h2>
+        <div class="seg" id="tmode"><button data-m="timer">A: Timer (wait 2 s)</button><button data-m="pattern" class="on">B: Pattern (black, white, black)</button></div>
+        <p class="small" id="tmodeTxt"></p>
+        <div class="sl"><label for="mis">Wheel mismatch / friction</label><input id="mis" type="range" min="0" max="100" step="1" value="0"><output id="miso"></output></div>
+        <h2 style="margin-top:8px">Sensor weights (4 sensors)</h2>
+        <div class="wts"><div><label for="w0">Left</label><input id="w0" type="number" step="0.5" value="-3"></div><div><label for="w1">Mid-L</label><input id="w1" type="number" step="0.5" value="-1"></div><div><label for="w2">Mid-R</label><input id="w2" type="number" step="0.5" value="1"></div><div><label for="w3">Right</label><input id="w3" type="number" step="0.5" value="3"></div></div>
+        <p class="small">Example weights - replace with the real values. Error = sum(weight x sensor) / sum(sensor), sensor = 1 on black.</p>
+        <h2 style="margin-top:8px">Error vs time</h2><canvas id="chart"></canvas>
+        <div class="legend"><ul>
+          <li><b>Stage 1 - record:</b> left-hand rule. At every junction the car turns LEFT if it can, else straight, else right, and U-turns at a dead end. Each decision goes into PATH (L, S, R, U). Stops when it reaches C.</li>
+          <li><b>Simplify:</b> PATH is cut at A, B, C. In each part every U in the middle is collapsed: x U y becomes one turn (angles L=270, S=0, R=90, U=180, added mod 360; e.g. LUL=S, LUS=R, SUL=R, SUS=U, LUR=U), repeated until no U is left.</li>
+          <li><b>Stage 2 - return:</b> C to HOME by the reversed simplified path (L and R swapped), LED blinks 3 times.</li>
+          <li><b>Stage 3 - run:</b> HOME, A, B, C, HOME straight along the simplified decisions, no dead ends.</li>
+        </ul></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PID GRAPH ============ -->
+  <section id="tab-pid" hidden>
+    <div class="panel">
+      <div class="pidin">
+        <div><label for="sr">Set value</label><input id="sr" type="number" inputmode="decimal" step="any" value="100"></div>
+        <div><label for="skp">Kp</label><input id="skp" type="number" inputmode="decimal" step="any" value="2"></div>
+        <div><label for="ski">Ki</label><input id="ski" type="number" inputmode="decimal" step="any" value="5"></div>
+        <div><label for="skd">Kd</label><input id="skd" type="number" inputmode="decimal" step="any" value="0"></div>
+      </div>
+      <div class="bar"><button id="sRun" class="pri">Run</button><span id="ctrlLbl" class="small">Controller: PI</span></div>
+      <canvas id="sy" class="cnv" style="aspect-ratio:200/110;margin-top:8px"></canvas>
+      <canvas id="su" class="cnv" style="aspect-ratio:200/40;margin-top:4px"></canvas>
+      <div class="big" id="sverdict">-</div>
+      <div class="mt"><div><span>Rise time 10-90%</span><span class="v" id="mRise">-</span></div><div><span>Overshoot</span><span class="v" id="mOver">-</span></div><div><span>Settling (2%)</span><span class="v" id="mSettle">-</span></div><div><span>Steady-state error</span><span class="v" id="mSse">-</span></div></div>
+    </div>
+    <div class="panel">
+      <details id="pdet"><summary>Plant &amp; options</summary>
+        <div class="small">Plant</div>
+        <div class="seg" id="sp"><button data-p="motor" class="on">Motor speed (first-order lag)</button><button data-p="pos">Position (integrator + lag)</button></div>
+        <div class="small" style="margin-top:6px">Options</div>
+        <div class="seg" id="sx"><button data-x="fric">Friction / deadband</button><button data-x="dead">Dead time</button><button data-x="noise">Noise</button><button data-x="sat">Saturation</button><button data-x="aw">Anti-windup</button></div>
+        <p id="swhy" class="small"></p>
+        <div class="bar"><button id="sCar">Use these gains in the car (Simulation tab)</button></div>
+        <p class="small">Generic plant models for tuning intuition, not the identified model of the real robot. Real plant numbers and gains of the car are not known here, so they are not claimed.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ PROBLEMS ============ -->
+  <section id="tab-prob" hidden>
+    <p class="small">Problems I ran into while building the line-following car. Simplified schematic, not the real robot's code.</p>
+    <div id="probList"></div>
+  </section>
+
+  <!-- ============ WHAT I LEARNED ============ -->
+  <section id="tab-learn" hidden>
+    <div class="panel prose">
+      <h2>1. Measuring the error</h2>
+      <p>The car has <b>4 sensors</b> in a row. Each sensor has a <b>weight</b>. A sensor that sees black counts 1, white counts 0. The error is the weighted average of the sensors that see the line, so it says how far the line is from the middle of the car.</p>
+      <canvas id="lrn" class="cnv" style="aspect-ratio:200/112"></canvas>
+      <div class="sl"><label for="lpos">Line position</label><input id="lpos" type="range" min="-24" max="24" step="0.5" value="0"><output id="lposo"></output></div>
+      <div class="seg" id="lex"><button data-x="0">Centered</button><button data-x="-3.5">Drifts left</button><button data-x="10.5">Drifts right</button><button data-x="-7">Two sensors on line</button><button id="lauto" class="on">Auto sweep</button></div>
+      <table id="ltab"><thead><tr><th></th><th>S1 (left)</th><th>S2</th><th>S3</th><th>S4 (right)</th></tr></thead><tbody></tbody></table>
+      <code class="code" id="lform"></code>
+      <p class="small">Weights come from the Simulation tab (example values, replace with the real ones). Negative error = line on the left, positive = line on the right. If no sensor sees black the sum is 0: the car is lost and keeps the sign of the last error (LINE LOST).</p>
+    </div>
+    <div class="panel prose">
+      <h2>2. From error to steering</h2>
+      <ul>
+        <li><b>P</b> (proportional): steer harder when the error is bigger.</li>
+        <li><b>I</b> (integral): adds up the error over time, so a small error that never goes away eventually gets pushed to zero.</li>
+        <li><b>D</b> (derivative): looks at how fast the error is changing and brakes the swing, which damps oscillation.</li>
+      </ul>
+      <code class="code">u = Kp*e + Ki*sum(e) + Kd*(e - e_prev)</code>
+      <p>Sign convention used here: e &lt; 0 when the line is on the left. To steer towards the line: <b>left motor = base + u</b>, <b>right motor = base - u</b> (with e &lt; 0 the right wheel speeds up and the car turns left). The simulation uses time steps: I = Ki x sum(e x dt) and D = Kd x (e - e_prev) / dt, lightly filtered.</p>
+      <div class="seg" id="tpick"><button data-g="15,0,0">P only</button><button data-g="15,0,1.5" class="on">P + D</button><button data-g="15,6,1.5">P + I + D</button></div>
+      <canvas id="tchart" class="cnv" style="aspect-ratio:200/90"></canvas>
+      <p class="small">Step disturbance: the car starts 12 units off the line and the same car model steers back. Each curve is scaled to its own maximum. Illustrative gains from this simulation, not Min's measured values.</p>
+    </div>
+    <div class="panel prose">
+      <h2>3. Tuning notes (general PID practice)</h2>
+      <ul>
+        <li>Start with Kp only: raise it until the car follows the line but begins to wobble, then back off a little.</li>
+        <li>Add Kd to damp the wobble. Too much Kd makes it jittery with noisy sensors.</li>
+        <li>Add a small Ki only if a steady offset remains. Too much Ki causes overshoot and windup.</li>
+        <li>Change one gain at a time and re-test on the same track.</li>
+      </ul>
+      <p class="small">General guidance only. It makes no claim about the gains measured on the real robot.</p>
+    </div>
+  </section>
+</div>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const COLS=5,ROWS=4,CELL=100,MARG=50,W=(COLS-1)*CELL+2*MARG,H=(ROWS-1)*CELL+2*MARG;
+const LINEW=10,THR=6.5,SPACING=7,NS=4,SFWD=28,TRACK=22,RZ=30,DT=1/120,SDEL=5,W0=Math.PI/4; // pivot: 90 deg in 2 s
+const DIRS=[[1,0],[0,1],[-1,0],[0,-1]]; // E,S,W,N (screen coords, y down)
+const GN=['A','B','C'];
+const TURN_WAIT_S=2; // Timer mode wait (s); Min first described 2 s - single constant
+const GCOL={A:'#ef4444',B:'#f59e0b',C:'#8b5cf6'};
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const npos=i=>[MARG+(i%COLS)*CELL,MARG+Math.floor(i/COLS)*CELL];
+const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+const exitOrder=k=>[(k+3)%4,k,(k+1)%4,(k+2)%4];
+
+function buildTrack(seed){
+  const N=COLS*ROWS;
+  for(let att=0;att<500;att++){
+    const rng=mulberry32((Math.imul(seed,2654435761)+att*40503)>>>0);
+    const nbrs=i=>{const c=i%COLS,r=Math.floor(i/COLS),o=[];if(c>0)o.push(i-1);if(c<COLS-1)o.push(i+1);if(r>0)o.push(i-COLS);if(r<ROWS-1)o.push(i+COLS);return o};
+    const key=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+    const inT=new Array(N).fill(false),E=new Set(),front=[];
+    const st=Math.floor(rng()*N);inT[st]=true;nbrs(st).forEach(j=>front.push([st,j]));
+    while(front.length){
+      const k=Math.floor(rng()*front.length);const [a,b]=front.splice(k,1)[0];
+      if(inT[b])continue;inT[b]=true;E.add(key(a,b));nbrs(b).forEach(j=>{if(!inT[j])front.push([b,j])});
+    }
+    const deg=new Array(N).fill(0);E.forEach(k=>{const [a,b]=k.split('-').map(Number);deg[a]++;deg[b]++});
+    const leaves=[];for(let i=0;i<N;i++)if(deg[i]===1)leaves.push(i);
+    if(leaves.length<3)continue;
+    const home=leaves[Math.floor(rng()*leaves.length)];
+    const cand=[];
+    for(let a=0;a<N;a++)nbrs(a).forEach(b=>{if(a<b&&!E.has(key(a,b))&&a!==home&&b!==home)cand.push([a,b])});
+    for(let i=cand.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]]}
+    const extra=3+(rng()<0.5?1:0);
+    for(let i=0;i<extra&&i<cand.length;i++)E.add(key(cand[i][0],cand[i][1]));
+    const adjByDir=[];for(let i=0;i<N;i++)adjByDir.push([-1,-1,-1,-1]);
+    const edges=[];
+    E.forEach(k=>{
+      const [a,b]=k.split('-').map(Number);edges.push([a,b]);
+      const pa=npos(a),pb=npos(b);
+      const d=DIRS.findIndex(v=>v[0]===Math.sign(pb[0]-pa[0])&&v[1]===Math.sign(pb[1]-pa[1]));
+      adjByDir[a][d]=b;adjByDir[b][(d+2)%4]=a;
+    });
+    const dcount=i=>adjByDir[i].filter(x=>x>=0).length;
+    let dead=0;for(let i=0;i<N;i++)if(i!==home&&dcount(i)===1)dead++;
+    if(dead<2)continue;
+    const k0=adjByDir[home].findIndex(x=>x>=0);
+    let n=adjByDir[home][k0],k=k0;
+    const order=[home],seen=new Set(),firstSeen=new Set([home]);
+    while(!seen.has(n+'|'+k)){
+      seen.add(n+'|'+k);
+      if(!firstSeen.has(n)){firstSeen.add(n);order.push(n)}
+      const ek=exitOrder(k).find(d=>adjByDir[n][d]>=0);
+      n=adjByDir[n][ek];k=ek;
+    }
+    const L=order.length;
+    if(L<11)continue;
+    const ia=Math.max(2,Math.round(0.25*L)),ib=Math.round(0.5*L),ic=Math.min(L-1,Math.round(0.8*L));
+    if(!(ia<ib&&ib<ic))continue;
+    const T={seed,att,N,home,edges,adjByDir,goals:{A:order[ia],B:order[ib],C:order[ic]},order};
+    T.segs=edges.map(([a,b])=>{const pa=npos(a),pb=npos(b);return[pa[0],pa[1],pb[0],pb[1]]});
+    return T;
+  }
+  throw new Error('track generation failed');
+}
+
+const S={track:null,seed:1,speed:2,running:false,noise:false,acc:0,gains:{kp:15,ki:0,kd:1.5,base:150},w:[-3,-1,1,3],tmode:'pattern',mis:0};
+let rng=Math.random;
+
+function reset(seed){
+  if(seed!=null)S.seed=seed;
+  const T=buildTrack(S.seed);S.track=T;rng=mulberry32(S.seed*977+13);
+  const ek=T.adjByDir[T.home].findIndex(x=>x>=0);
+  const hp=npos(T.home);
+  S.car={x:hp[0]+DIRS[ek][0]*18,y:hp[1]+DIRS[ek][1]*18,th:Math.atan2(DIRS[ek][1],DIRS[ek][0]),vl:0,vr:0};
+  S.phase='EXPLORE';S.zone=null;S.spin=null;S.pivot=null;S.lastNode=T.home;S.path=[];
+  S.cut={A:null,B:null,C:null};S.simp=null;S.ret=null;S.rawLen=0;S.q=[[],[],[],[]];S.qr=[];S.forceU=false;S.planErr=0;S.decN=0;S.runU=[];
+  S.found={A:false,B:false,C:false};S.run={A:false,B:false,C:false};
+  S.wp=[T.goals.A,T.goals.B,T.goals.C,T.home];S.leg=0;
+  S.learned=new Map();S.nEdges=0;
+  S.t=0;S.blinkT=0;S.lostT=0;S.pid={I:0,lastE:0,dF:0,P:0,Iv:0,D:0,e:0,buf:[]};
+  S.bits=[0,0,0,0];S.cmdL=0;S.cmdR=0;S.log=[];S.chart=[];S.cstep=0;S.lit=0;
+  S.turns=0;S.failed=0;S.lastTurn=null;S.lineLost=false;
+  $('seedTxt').textContent=S.seed;
+  setRunning(false);
+  update();draw();
+}
+function learnEdge(a,b){
+  if(!S.learned.has(a))S.learned.set(a,new Set());
+  if(!S.learned.has(b))S.learned.set(b,new Set());
+  if(!S.learned.get(a).has(b)){S.learned.get(a).add(b);S.learned.get(b).add(a);S.nEdges++}
+}
+function bfsNext(from,to){
+  if(from===to)return null;
+  const prev=new Map([[from,null]]),q=[from];
+  while(q.length){const u=q.shift();if(u===to)break;(S.learned.get(u)||[]).forEach(v=>{if(!prev.has(v)){prev.set(v,u);q.push(v)}})}
+  if(!prev.has(to))return null;
+  let c=to;while(prev.get(c)!==from)c=prev.get(c);return c;
+}
+function routeLen(from,to){
+  if(from===to)return 0;
+  const d=new Map([[from,0]]),q=[from];
+  while(q.length){const u=q.shift();if(u===to)return d.get(u);(S.learned.get(u)||[]).forEach(v=>{if(!d.has(v)){d.set(v,d.get(u)+1);q.push(v)}})}
+  return -1;
+}
+const LETTER={0:'S',1:'R',2:'U',3:'L'};
+function logEv(s){S.log.push([+S.t.toFixed(2),s])}
+
+const ANG={S:0,R:90,U:180,L:270},ANGL={0:'S',90:'R',180:'U',270:'L'};
+/* classic path simplification: x U y -> one turn (angle sum mod 360), repeat until no interior U */
+function simplify(a){
+  a=a.slice();
+  for(let g=0;g<100000;g++){
+    let i=-1;for(let j=1;j<a.length-1;j++)if(a[j]==='U'){i=j;break}
+    if(i<0)break;
+    a.splice(i-1,3,ANGL[(ANG[a[i-1]]+180+ANG[a[i+1]])%360]);
+  }
+  return a;
+}
+const mirrorRev=a=>a.slice().reverse().map(x=>x==='L'?'R':x==='R'?'L':x);
+function planAtC(){
+  const cC=S.path.length,cA=Math.min(S.cut.A==null?cC:S.cut.A,cC),cB=Math.min(Math.max(S.cut.B==null?cC:S.cut.B,cA),cC);
+  S.rawLen=cC;
+  S.simp=[simplify(S.path.slice(0,cA)),simplify(S.path.slice(cA,cB)),simplify(S.path.slice(cB,cC))];
+  S.ret=mirrorRev(simplify([].concat(...S.simp)));
+  S.q=[...S.simp.map(x=>x.slice()),S.ret.slice()];S.qr=S.ret.slice();
+  S.forceU=true;
+  logEv('simplified '+S.path.join('')+' -> '+S.simp.map(x=>x.join('')||'-').join(' | ')+' back '+(S.ret.join('')||'-'));
+}
+function enterNode(n,forceK){
+  const T=S.track,car=S.car;
+  const k=forceK!=null?forceK:(((Math.round(car.th/(Math.PI/2))%4)+4)%4);
+  if(S.lastNode!=null&&S.lastNode!==n&&T.adjByDir[n].includes(S.lastNode))learnEdge(S.lastNode,n);
+  const dg=T.adjByDir[n].filter(x=>x>=0).length;
+  let park=false;
+  if(S.phase==='EXPLORE'){
+    GN.forEach(g=>{if(T.goals[g]===n&&!S.found[g]){S.found[g]=true;S.cut[g]=S.path.length;logEv('mapped '+g)}});
+    if(S.found.C){S.phase='RETURN1';planAtC();logEv('C reached, explore done')}
+  }else if(S.phase==='RUN'){
+    while(S.leg<4&&n===S.wp[S.leg]){if(S.leg<3){S.run[GN[S.leg]]=true;logEv('reached '+GN[S.leg]);if(S.leg===2)S.forceU=true}else logEv('home');S.leg++}
+    if(S.leg>=4)park=true;
+  }
+  if(S.phase==='RETURN1'&&n===T.home)park=true;
+  if(park){S.zone={n,park:true};return}
+  let ek;
+  if(S.phase==='EXPLORE')ek=exitOrder(k).find(d=>T.adjByDir[n][d]>=0);
+  else if(forceK!=null)ek=k;
+  else if(S.forceU){S.forceU=false;ek=(k+2)%4}
+  else if(dg>=3||dg===1){
+    const q=S.phase==='RETURN1'?S.qr:S.q[S.leg],L=q.shift();S.decN++;
+    const off={S:0,R:1,U:2,L:3}[L];
+    ek=off==null?-1:(k+off)%4;
+    if(ek<0||T.adjByDir[n][ek]<0){S.planErr++;logEv('plan mismatch at '+n);ek=exitOrder(k).find(d=>T.adjByDir[n][d]>=0)}
+  }else ek=exitOrder(k).find(d=>T.adjByDir[n][d]>=0&&d!==(k+2)%4);
+  const letter=LETTER[(ek-k+4)%4];
+  if(S.phase==='EXPLORE'&&(dg>=3||dg===1))S.path.push(letter);
+  if(S.phase!=='EXPLORE'&&letter==='U')S.runU.push({n,ph:S.phase,dead:dg===1,goal:GN.some(g=>T.goals[g]===n)});
+  const kind=letter==='S'?'straight':(dg>=3||dg===1||letter==='U')?'pivot':'bend';
+  S.zone={n,k,ek,exitNode:T.adjByDir[n][ek],letter,kind,dead:dg===1,park:false,free:false,started:false};
+}
+function distSeg(px,py,ax,ay,bx,by){
+  const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
+  let t=l2?((px-ax)*dx+(py-ay)*dy)/l2:0;t=t<0?0:t>1?1:t;
+  const cx=ax+t*dx-px,cy=ay+t*dy-py;return Math.sqrt(cx*cx+cy*cy);
+}
+function gauss(){let s=0;for(let i=0;i<4;i++)s+=rng();return(s-2)*1.7}
+function weightedError(bits,w){let sum=0,cnt=0;for(let i=0;i<bits.length;i++)if(bits[i]){sum+=w[i];cnt++}return{cnt,e:cnt?sum/cnt:null}}
+
+function startPivot(Z){
+  const dir=Z.letter==='R'?1:-1;let need=0,d=Z.k;
+  for(let g=0;g<5;g++){d=(d+(dir>0?1:3))%4;if(S.track.adjByDir[Z.n][d]>=0)need++;if(d===Z.ek)break}
+  const m=S.mis/100;
+  const rho=m>0?Math.max(0.15,1-0.15*m+(rng()-0.5)*m):1;
+  S.pivot={dir,need,count:0,seenW:false,t:0,T:TURN_WAIT_S*(Z.letter==='U'?2:1),rho,skip:1,mode:S.tmode,target:Math.atan2(DIRS[Z.ek][1],DIRS[Z.ek][0])};
+  Z.started=true;
+}
+function finishPivot(cnt){
+  const car=S.car,pv=S.pivot,P=S.pid;
+  const err=Math.abs(wrapA(pv.target-car.th));
+  const ok=err<0.35&&(pv.mode==='pattern'||cnt>0);
+  S.turns++;if(!ok)S.failed++;
+  S.lastTurn={by:pv.mode,ok,err:Math.round(err*180/Math.PI)};
+  logEv('turn by '+pv.mode+(ok?' ok':' FAILED'));
+  S.pivot=null;S.zone.free=true;P.I=0;P.lastE=0;P.dF=0;P.buf=[];
+}
+
+function step(){
+  if(S.phase==='STOPPED'||S.phase==='LOST')return;
+  const T=S.track,car=S.car,G=S.gains,P=S.pid;
+  S.t+=DT;
+  const m=S.mis/100,gL=1-0.1*m,gR=1+0.1*m;
+  const c=Math.cos(car.th),s=Math.sin(car.th);
+  const ax=car.x+c*SFWD,ay=car.y+s*SFWD;
+  if(S.phase==='BLINK'){
+    S.blinkT+=DT;S.cmdL=S.cmdR=0;
+    car.vl+=(0-car.vl)*DT/0.05;car.vr+=(0-car.vr)*DT/0.05;
+    if(S.blinkT>2.1){
+      S.phase='RUN';S.lastNode=null;S.leg=0;logEv('run start');
+      const ok=T.adjByDir[T.home].findIndex(x=>x>=0);
+      enterNode(T.home,ok);S.spin={target:Math.atan2(DIRS[ok][1],DIRS[ok][0])};
+    }
+    return;
+  }
+  if(!S.zone){
+    for(let i=0;i<T.N;i++){const p=npos(i);if(Math.hypot(ax-p[0],ay-p[1])<RZ){enterNode(i);break}}
+  }else if(!S.zone.park&&!S.spin&&!S.pivot){
+    const p=npos(S.zone.n);
+    if(Math.hypot(ax-p[0],ay-p[1])>RZ+6){S.lastNode=S.zone.n;S.zone=null}
+  }
+  const Z=S.zone;
+  let segs=T.segs;
+  if(!S.pivot&&Z&&!Z.park&&!Z.free){
+    const a=npos(Z.n);
+    if(Z.kind==='pivot'){
+      const nb=T.adjByDir[Z.n][(Z.k+2)%4];
+      if(nb>=0){const b=npos(nb);segs=[[a[0],a[1],b[0],b[1]]]}
+    }else{
+      const b=npos(Z.exitNode);let sx=a[0],sy=a[1];
+      if(Z.kind==='straight'){sx-=DIRS[Z.ek][0]*30;sy-=DIRS[Z.ek][1]*30}
+      segs=[[sx,sy,b[0],b[1]]];
+      if(Z.kind==='bend'){const nb=T.adjByDir[Z.n][(Z.k+2)%4];if(nb>=0){const q=npos(nb);segs.push([a[0],a[1],q[0],q[1]])}}
+    }
+  }
+  for(let i=0;i<NS;i++){
+    const lat=(i-1.5)*SPACING;
+    const px=ax-s*lat,py=ay+c*lat;
+    let lit=0;
+    for(let j=0;j<segs.length;j++){const g=segs[j];if(distSeg(px,py,g[0],g[1],g[2],g[3])<THR){lit=1;break}}
+    if(S.noise&&rng()<0.0003)lit^=1;
+    S.bits[i]=lit;
+  }
+  const we=weightedError(S.bits,S.w),cnt=we.cnt;S.lit=cnt;
+  S.lineLost=cnt===0&&!(Z&&!Z.free&&!Z.park)&&!S.pivot;
+  if(Z&&Z.park){
+    const hp=npos(T.home);
+    if(Math.hypot(car.x-hp[0],car.y-hp[1])<12){
+      S.cmdL=S.cmdR=0;
+      if(S.phase==='RETURN1'){S.phase='BLINK';S.blinkT=0;S.zone=null;logEv('home, blink');S.spin=null}
+      else{S.phase='STOPPED';logEv('stopped at home')}
+      return;
+    }
+  }
+  if(Z&&Z.kind==='pivot'&&!Z.started&&!S.pivot&&!S.spin){
+    const p=npos(Z.n);
+    if(Z.dead){if((cnt===0&&Math.hypot(ax-p[0],ay-p[1])<28)||((p[0]-car.x)*c+(p[1]-car.y)*s<-18))startPivot(Z)}
+    else if((p[0]-car.x)*c+(p[1]-car.y)*s<=4)startPivot(Z);
+  }
+  let vl,vr,pivoting=false;
+  if(S.pivot){
+    const pv=S.pivot;pv.t+=DT;
+    if(pv.skip){pv.skip=0}
+    else{
+      // 3-tick debounce so a flickering sensor cannot fake white or black
+      if(cnt===0){pv.w=(pv.w||0)+1;pv.k=0;if(pv.w>=3)pv.seenW=true}
+      else{pv.k=(pv.k||0)+1;pv.w=0;if(pv.k>=3&&pv.seenW){pv.count++;pv.seenW=false}}
+    }
+    let fin=false;
+    if(pv.skip!==undefined&&pv.t<=DT*1.5){fin=false}
+    else if(pv.mode==='pattern'){if(pv.count>=pv.need&&cnt>0&&Math.abs(we.e)<=1)fin=true;else if(pv.t>12)fin=true}
+    else if(pv.t>=pv.T)fin=true;
+    if(fin){finishPivot(cnt);vl=vr=0}
+    else{const sp=TRACK/2*W0*pv.rho;vl=pv.dir*sp;vr=-pv.dir*sp}
+    pivoting=true;P.e=0;P.P=P.Iv=P.D=0;
+  }else if(S.spin){
+    const d=wrapA(S.spin.target-car.th);
+    if(Math.abs(d)<0.1){S.spin=null;P.I=0;P.lastE=0;P.dF=0;P.buf=[];vl=vr=0}
+    else{const sp=45*Math.min(1,Math.abs(d)/0.7+0.25)*Math.sign(d);vl=sp;vr=-sp}
+    pivoting=true;P.e=0;P.P=P.Iv=P.D=0;
+  }
+  if(!pivoting){
+    let e;
+    if(cnt>=3&&Z&&Z.kind==='bend'&&!Z.free)e=Z.letter==='L'?-3:3;   // all sensors black on a bend: turn marker, turn the planned way
+    else if(cnt>0)e=we.e;
+    else if(Z&&Z.kind==='bend'&&!Z.free&&(npos(Z.n)[0]-car.x)*c+(npos(Z.n)[1]-car.y)*s<=12)e=Z.letter==='L'?-3:3;  // ran past the corner: turn toward the exit
+    else if(Z&&!Z.park&&!Z.free)e=0;
+    else e=P.lastE!==0?Math.sign(P.lastE)*3.6:0;
+    (P.buf||(P.buf=[])).push(e);if(P.buf.length>SDEL)e=P.buf.shift();else e=P.buf[0]; // sensor/CPU latency
+    const raw=(e-P.lastE)/DT;P.dF+=(raw-P.dF)*(DT/0.04);P.lastE=e;
+    P.I=Math.max(-3,Math.min(3,P.I+e*DT));
+    const Pt=G.kp*e,It=G.ki*P.I;let Dt=G.kd*P.dF;Dt=Math.max(-150,Math.min(150,Dt));
+    let u=Pt+It+Dt;const lim=G.base*1.6;u=Math.max(-lim,Math.min(lim,u));
+    const vb=G.base*((Z&&!Z.park&&!Z.free)?0.7:1);
+    vl=vb+u;vr=vb-u;   // e<0 = line on the left -> right wheel faster -> turn left
+    P.e=e;P.P=Pt;P.Iv=It;P.D=Dt;
+  }
+  vl=Math.max(-60,Math.min(300,vl));vr=Math.max(-60,Math.min(300,vr));
+  S.cmdL=vl;S.cmdR=vr;
+  vl*=gL;vr*=gR;
+  if(S.noise){vl*=1+0.02*gauss();vr*=1+0.02*gauss()}
+  car.vl+=(vl-car.vl)*DT/0.05;car.vr+=(vr-car.vr)*DT/0.05;
+  const v=(car.vl+car.vr)/2;
+  car.th=wrapA(car.th+(car.vl-car.vr)/TRACK*DT);
+  car.x+=Math.cos(car.th)*v*DT;car.y+=Math.sin(car.th)*v*DT;
+  let md=1e9;
+  for(let j=0;j<T.segs.length;j++){const g=T.segs[j];const d=distSeg(car.x,car.y,g[0],g[1],g[2],g[3]);if(d<md)md=d}
+  if(md>40)S.lostT+=DT;else S.lostT=0;
+  if(S.lostT>1.2){S.phase='LOST';logEv('lost the line');S.cmdL=S.cmdR=0}
+  if(S.t>900){S.phase='LOST';logEv('timeout')}
+  if(++S.cstep%3===0){S.chart.push(P.e);if(S.chart.length>360)S.chart.shift()}
+}
+function stateLabel(){
+  switch(S.phase){
+    case 'EXPLORE':return 'Stage 1: Recording path  HOME \u2192 A \u2192 B \u2192 C';
+    case 'RETURN1':case 'BLINK':return 'Stage 2: Returning HOME';
+    case 'RUN':return 'Stage 3: Running the shortest path  HOME \u2192 A \u2192 B \u2192 C \u2192 HOME';
+    case 'STOPPED':return 'Done: stopped at HOME';
+    case 'LOST':return 'Lost the line (press Reset)';
+  }
+  return S.phase;
+}
+function ledOn(){return S.phase==='BLINK'&&S.blinkT<1.8&&Math.floor(S.blinkT/0.3)%2===0}
+
+/* ---------- drawing ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d'),chartC=$('chart'),cctx=chartC.getContext('2d');
+function fit(c){
+  const dpr=Math.min(window.devicePixelRatio||1,3);
+  const w=Math.max(1,Math.round(c.clientWidth*dpr)),h=Math.max(1,Math.round(c.clientHeight*dpr));
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  return dpr;
+}
+function drawCar(g,x,y,th,k,bits,led){
+  g.save();g.translate(x,y);
+  if(led){const gr=g.createRadialGradient(0,0,2*k,0,0,30*k);gr.addColorStop(0,'rgba(253,224,71,.95)');gr.addColorStop(1,'rgba(253,224,71,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,30*k,0,7);g.fill()}
+  g.rotate(th);g.scale(k,k);
+  g.fillStyle='#0f172a';g.fillRect(-9,-15,18,5);g.fillRect(-9,10,18,5);
+  g.fillStyle='#1d4ed8';g.fillRect(-14,-11,28,22);
+  g.fillStyle='#93c5fd';g.fillRect(4,-8,8,16);
+  g.fillStyle='#334155';g.fillRect(14,-1.5,SFWD-14,3);g.fillRect(SFWD-2,-16,4,32);
+  for(let i=0;i<NS;i++){
+    g.fillStyle=bits[i]?'#facc15':'#64748b';
+    g.beginPath();g.arc(SFWD,(i-1.5)*SPACING,2.8,0,7);g.fill();
+    if(bits[i]){g.strokeStyle='#fff';g.lineWidth=.8;g.stroke()}
+  }
+  g.fillStyle=led?'#fde047':'#475569';g.beginPath();g.arc(-3,0,4.5,0,7);g.fill();
+  g.restore();
+}
+function draw(){
+  const dpr=fit(cv),sc=cv.clientWidth/W;
+  ctx.setTransform(dpr*sc,0,0,dpr*sc,0,0);
+  ctx.fillStyle='#f3efe6';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(0,0,0,.06)';
+  for(let x=25;x<W;x+=50)for(let y=25;y<H;y+=50)ctx.fillRect(x-1,y-1,2,2);
+  const T=S.track;
+  ctx.lineCap='butt';ctx.strokeStyle='#14161c';ctx.lineWidth=LINEW;
+  ctx.beginPath();T.edges.forEach(([a,b])=>{const pa=npos(a),pb=npos(b);ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1])});ctx.stroke();
+  ctx.fillStyle='#14161c';
+  for(let i=0;i<T.N;i++)if(T.adjByDir[i].some(x=>x>=0)){const p=npos(i);ctx.fillRect(p[0]-LINEW/2,p[1]-LINEW/2,LINEW,LINEW)}
+  ctx.strokeStyle='rgba(34,197,94,.95)';ctx.lineWidth=3;ctx.beginPath();
+  S.learned.forEach((set,a)=>set.forEach(b=>{if(a<b){const pa=npos(a),pb=npos(b);ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1])}}));
+  ctx.stroke();
+  const hp=npos(T.home);
+  ctx.fillStyle='#2563eb';ctx.fillRect(hp[0]-13,hp[1]-13,26,26);
+  ctx.fillStyle='#fff';ctx.font='bold 15px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('H',hp[0],hp[1]+1);
+  GN.forEach(g=>{
+    const p=npos(T.goals[g]);
+    ctx.fillStyle=GCOL[g];ctx.beginPath();ctx.arc(p[0],p[1],14,0,7);ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle=S.run[g]?'#16a34a':S.found[g]?'#fbbf24':'#fff';ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 16px system-ui,sans-serif';ctx.fillText(g,p[0],p[1]+1);
+  });
+  drawCar(ctx,S.car.x,S.car.y,S.car.th,1,S.bits,ledOn());
+}
+function drawChart(){
+  const dpr=fit(chartC),w=chartC.clientWidth,h=chartC.clientHeight;
+  cctx.setTransform(dpr,0,0,dpr,0,0);cctx.clearRect(0,0,w,h);
+  cctx.strokeStyle='#26365a';cctx.lineWidth=1;cctx.beginPath();cctx.moveTo(0,h/2);cctx.lineTo(w,h/2);cctx.stroke();
+  const d=S.chart;if(d.length<2)return;
+  cctx.strokeStyle='#38bdf8';cctx.lineWidth=1.6;cctx.beginPath();
+  d.forEach((e,i)=>{const x=w-(d.length-1-i)*(w/360),y=h/2+(e/3.6)*(h/2-3);i?cctx.lineTo(x,y):cctx.moveTo(x,y)});
+  cctx.stroke();
+}
+
+/* ---------- readouts ---------- */
+const txt={};
+function setT(id,v,cls){if(txt[id]!==v){txt[id]=v;$(id).textContent=v}if(cls!=null&&txt[id+'c']!==cls){txt[id+'c']=cls;$(id).className=cls}}
+const f1=v=>(v>=0?'+':'')+v.toFixed(1);
+function update(){
+  const P=S.pid,lab=stateLabel();
+  setT('rState',lab);
+  setT('rBits',S.bits.join(' '));
+  setT('rErr',f1(P.e));setT('rP',f1(P.P));setT('rI',f1(P.Iv));setT('rD',f1(P.D));
+  setT('rTime',S.t.toFixed(1)+' s');
+  setT('rVL',Math.round(S.cmdL)+'');setT('rVR',Math.round(S.cmdR)+'');
+  setT('rLed',ledOn()?'ON':'off');
+  const Z=S.zone;
+  setT('rLine',S.pivot?'pivoting':S.lineLost?'LINE LOST':(S.lit===0&&Z&&!Z.free&&!Z.park)?'junction (blind)':'OK',(S.lineLost?'v bad':'v'));
+  let ts='-';
+  if(S.pivot){const pv=S.pivot;ts=pv.mode==='timer'?'timer: '+Math.max(0,pv.T-pv.t).toFixed(1)+' s left':'pattern: '+(pv.seenW?'white seen, wait black':'black, wait white')+' ('+pv.count+'/'+pv.need+')'}
+  setT('rTurn',ts);
+  const lt=S.lastTurn;
+  setT('rLast',lt?(lt.by+' - '+(lt.ok?'ok':'FAILED, heading off '+lt.err+' deg')):'-',lt&&!lt.ok?'v bad':'v');
+  setT('rCnt',S.turns+' / '+S.failed,S.failed?'v bad':'v');
+  const p=S.path.join('');setT('path',p||'-');
+  {let sm='-';if(S.simp){const f=a=>a.join('')||'-',tot=S.simp.reduce((q,a)=>q+a.length,0);sm='HOME\u2192A '+f(S.simp[0])+' | A\u2192B '+f(S.simp[1])+' | B\u2192C '+f(S.simp[2])+'  ('+S.rawLen+' \u2192 '+tot+' turns)'}setT('simp',sm)}
+  const pe=$('path');if(pe.scrollTop+pe.clientHeight>=pe.scrollHeight-30)pe.scrollTop=pe.scrollHeight;
+  let mm=S.nEdges+' segments';
+  if(S.found.C&&S.learned.size){const T=S.track;mm+=' | route C to HOME: '+routeLen(T.goals.C,T.home)+' segments'}
+  setT('rMap',mm);
+  GN.forEach(g=>{const e=$('g'+g);const cl='chip'+(S.run[g]?' d':S.found[g]?' m':'');if(e.className!==cl)e.className=cl});
+}
+function setRunning(r){S.running=r;$('bGo').textContent=r?'Pause':'Start';$('bGo').classList.toggle('pri',!r)}
+
+/* ---------- controls ---------- */
+function bindGain(id,key,dec){
+  const el=$(id),o=$(id+'o');
+  const f=()=>{S.gains[key]=+el.value;o.textContent=(+el.value).toFixed(dec)};
+  el.addEventListener('input',f);f();return f;
+}
+const fgs=[bindGain('kp','kp',1),bindGain('ki','ki',1),bindGain('kd','kd',1),bindGain('bs','base',0)];
+function setGains(kp,ki,kd,base){
+  $('kp').value=kp;$('ki').value=ki;$('kd').value=kd;if(base!=null)$('bs').value=base;
+  fgs.forEach(f=>f());
+}
+for(let i=0;i<4;i++)$('w'+i).addEventListener('input',()=>{const v=parseFloat($('w'+i).value);S.w[i]=isFinite(v)?v:0});
+const TTXT={timer:'Timer: after the turn command the car waits a fixed '+TURN_WAIT_S+' s, then checks for black and lets PID re-center. If the wheels turn unequally or friction slows the turn, '+TURN_WAIT_S+' s is not the right amount of rotation.',pattern:'Pattern: the car turns until the sensors have seen black (the line it was on), then white (off the line), then black again (the new line). That ends the turn, however fast the wheels really turn.'};
+function setMode(m){
+  S.tmode=m;$('tmodeTxt').textContent=TTXT[m];
+  document.querySelectorAll('#tmode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+}
+document.querySelectorAll('#tmode button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m)});
+function setMis(v){$('mis').value=v;S.mis=+v;$('miso').textContent=v+'%'}
+$('mis').addEventListener('input',()=>setMis($('mis').value));
+setMode('pattern');setMis(0);
+document.querySelector('#tmode [data-m=timer]').textContent='A: Timer (wait '+TURN_WAIT_S+' s)';
+$('bGo').onclick=()=>{if(S.phase==='STOPPED'||S.phase==='LOST')reset();setRunning(!S.running)};
+$('bStep').onclick=()=>{setRunning(false);for(let i=0;i<12;i++)step();update();};
+$('bReset').onclick=()=>reset();
+$('bNew').onclick=()=>reset(1+Math.floor(Math.random()*9999));
+$('bNoise').onclick=()=>{S.noise=!S.noise;$('bNoise').textContent='Noise: '+(S.noise?'on':'off');$('bNoise').classList.toggle('on',S.noise);$('bNoise').setAttribute('aria-pressed',S.noise)};
+document.querySelectorAll('#spd button').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;document.querySelectorAll('#spd button').forEach(x=>x.classList.toggle('on',x===b))});
+$('bGood').onclick=()=>setGains(15,0,1.5,150);
+$('bBad').onclick=()=>{setGains(60,0,0,170);reset()};
+
+/* ---------- tabs ---------- */
+let tab='sim';
+function showTab(t){
+  tab=t;
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  ['sim','pid','prob','learn'].forEach(x=>{$('tab-'+x).hidden=x!==t});
+  if(t!=='sim')setRunning(false);
+  window.scrollTo(0,0);
+  if(t==='learn')drawTChart();
+  if(t==='pid')drawStepSim();
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* ---------- Problems tab (data-driven) ---------- */
+const PROBLEMS=[
+  {title:'Turning by timer failed',
+   symptom:'The turn did not end reliably at the line.',
+   first:'On a turn: wait a fixed '+TURN_WAIT_S+' seconds, then check whether the sensors see the black line. If they do, let PID center the car on it.',
+   why:'The left and right wheels do not spin equally and there is friction, so '+TURN_WAIT_S+' seconds was not enough to finish the turn.',
+   fix:'Use a pattern instead of a time: black (driving straight on the line), then turn until the sensors see white (off the line, the field), then black again. Black again means the turn is done.',
+   diagram:'turn',
+   tryIt:{label:'Try it in the simulation',mode:'timer',mis:70}}
+];
+function renderProblems(){
+  const box=$('probList');
+  PROBLEMS.forEach((p,i)=>{
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML='<h2>Problem '+(i+1)+': '+p.title+'</h2>'+
+      '<div class="lab">Symptom</div><div>'+p.symptom+'</div>'+
+      '<div class="lab">First attempt</div><div>'+p.first+'</div>'+
+      '<div class="lab">Why it failed</div><div>'+p.why+'</div>'+
+      '<div class="lab">Fix</div><div>'+p.fix+'</div>'+
+      (p.diagram?'<div class="lab">How it failed (timer mode, wait '+TURN_WAIT_S+' s)</div><div class="seg" style="margin-top:6px"><button class="fv on" data-v="under">Under-rotates</button><button class="fv" data-v="over">Over-rotates</button><button class="freplay">Replay</button></div><canvas class="cnv mini" data-diag="fail" style="aspect-ratio:200/120;margin-top:6px"></canvas><div class="small">Left and right wheels turn unequally and there is friction, so when the timer ends the car is not lined up with the new line.</div>'+
+        '<div class="lab">How it was fixed (no timer: ends when the pattern is seen)</div><canvas class="cnv mini" data-diag="turn" style="aspect-ratio:200/120;margin-top:6px"></canvas><div class="pat"><span class="p1">BLACK (line)</span><span class="p2">WHITE (off the line)</span><span class="p3">BLACK again = done</span></div><div class="bar"><button class="replay">Replay</button></div>':'')+
+      (p.tryIt?'<div class="bar"><button class="pri tryit" data-i="'+i+'">'+p.tryIt.label+'</button></div>':'');
+    box.appendChild(d);
+  });
+  box.querySelectorAll('.freplay').forEach(b=>b.onclick=()=>{const c=b.closest('.card').querySelector('canvas[data-diag=fail]');c._hold=null;c._t0=performance.now()/1000});
+  box.querySelectorAll('.fv').forEach(b=>b.onclick=()=>{const c=b.closest('.card').querySelector('canvas[data-diag=fail]');c._v=b.dataset.v;c._hold=null;c._t0=performance.now()/1000;b.parentElement.querySelectorAll('.fv').forEach(x=>x.classList.toggle('on',x===b))});
+  box.querySelectorAll('.replay').forEach(b=>b.onclick=()=>{const c=b.closest('.card').querySelector('canvas[data-diag=turn]');c._hold=null;c._t0=performance.now()/1000});
+  box.querySelectorAll('.tryit').forEach(b=>b.onclick=()=>{
+    const t=PROBLEMS[+b.dataset.i].tryIt;
+    setMode(t.mode);setMis(t.mis);reset();showTab('sim');
+  });
+}
+renderProblems();
+const MINI={segs:[[100,120,100,70],[100,70,10,70],[100,70,190,70],[100,70,100,10]],stage:0,seen:false,lastT:-1};
+function miniBits(f,k){
+  const th=-Math.PI/2-f*Math.PI/2,cx=100,cy=70,c1=Math.cos(th),s1=Math.sin(th),ax=cx+c1*SFWD*k,ay=cy+s1*SFWD*k;
+  const bits=[0,0,0,0];
+  for(let i=0;i<4;i++){const lat=(i-1.5)*SPACING*k,px=ax-s1*lat,py=ay+c1*lat;
+    for(const s of MINI.segs)if(distSeg(px,py,s[0],s[1],s[2],s[3])<THR*k){bits[i]=1;break}}
+  return {th,bits};
+}
+function drawMini(c,t){
+  const g=c.getContext('2d'),dpr=fit(c),k=1.8,sc=c.clientWidth/200;
+  g.setTransform(dpr*sc,0,0,dpr*sc,0,0);
+  g.fillStyle='#f3efe6';g.fillRect(0,0,200,120);
+  g.strokeStyle='#14161c';g.lineWidth=LINEW*1.2;g.lineCap='butt';g.beginPath();
+  MINI.segs.forEach(s=>{g.moveTo(s[0],s[1]);g.lineTo(s[2],s[3])});g.stroke();
+  const tt=c._hold!=null?c._hold:t%5.6,f=Math.min(1,Math.max(0,(tt-0.8)/3.0));
+  const cur=miniBits(f,k);
+  // pattern stage: replay the turn from the start (pure function of f)
+  let stage=0,white=false;
+  for(let q=0;q<=f+1e-9;q+=0.01){
+    const r=miniBits(q,k),we=weightedError(r.bits,[-3,-1,1,3]);
+    if(we.cnt===0)white=true;
+    else if(white&&Math.abs(we.e)<=1){stage=2;break}
+  }
+  if(stage<2&&white)stage=1;
+  drawCar(g,100,70,cur.th,k,cur.bits,false);
+  g.fillStyle='rgba(8,14,28,.8)';g.fillRect(4,4,92,16);g.fillStyle='#fff';g.font='bold 9px ui-monospace,monospace';g.textBaseline='middle';g.textAlign='left';
+  g.fillText('sensors '+cur.bits.join(' '),8,12);
+  c.parentElement.querySelectorAll('.pat span').forEach((el,i)=>{el.className=(i===stage?'on':(i<stage?'done':''))});
+}
+
+function miniBitsAt(cx,cy,th,k){
+  const c1=Math.cos(th),s1=Math.sin(th),ax=cx+c1*SFWD*k,ay=cy+s1*SFWD*k,bits=[0,0,0,0];
+  for(let i=0;i<4;i++){const lat=(i-1.5)*SPACING*k,px=ax-s1*lat,py=ay+c1*lat;
+    for(const s of MINI.segs)if(distSeg(px,py,s[0],s[1],s[2],s[3])<THR*k){bits[i]=1;break}}
+  return bits;
+}
+function drawFail(c,t){
+  const g=c.getContext('2d'),dpr=fit(c),k=1.5,sc=c.clientWidth/200;
+  g.setTransform(dpr*sc,0,0,dpr*sc,0,0);
+  g.fillStyle='#f3efe6';g.fillRect(0,0,200,120);
+  g.strokeStyle='#14161c';g.lineWidth=LINEW*1.2;g.lineCap='butt';g.beginPath();
+  MINI.segs.forEach(s=>{g.moveTo(s[0],s[1]);g.lineTo(s[2],s[3])});g.stroke();
+  const t0=0.6,tEnd=t0+TURN_WAIT_S,P=tEnd+4.5,tt=c._hold!=null?c._hold:t%P;
+  const fEnd=c._v==='over'?1.35:0.55;
+  const el=Math.max(0,Math.min(TURN_WAIT_S,tt-t0)),f=fEnd*el/TURN_WAIT_S,th=-Math.PI/2-f*Math.PI/2;
+  const dr=Math.max(0,Math.min(1.8,tt-(tEnd+0.9)))*28;
+  const cx=100+Math.cos(th)*dr,cy=70+Math.sin(th)*dr;
+  const bits=miniBitsAt(cx,cy,th,k),done=tt>=tEnd;
+  drawCar(g,cx,cy,th,k,bits,false);
+  g.fillStyle='rgba(8,14,28,.8)';g.fillRect(4,4,92,16);g.fillStyle='#fff';g.font='bold 9px ui-monospace,monospace';g.textBaseline='middle';g.textAlign='left';
+  g.fillText('sensors '+bits.join(' '),8,12);
+  g.fillStyle='rgba(8,14,28,.9)';g.fillRect(130,4,66,38);
+  g.fillStyle='#fde68a';g.font='bold 8px ui-monospace,monospace';g.fillText('TIMER '+TURN_WAIT_S+' s',134,11);
+  g.fillStyle='#fff';g.font='bold 16px ui-monospace,monospace';g.fillText(Math.floor(el+1e-9)+' s',134,25);
+  g.fillStyle='#334155';g.fillRect(134,34,58,5);g.fillStyle=done?'#ef4444':'#38bdf8';g.fillRect(134,34,58*el/TURN_WAIT_S,5);
+  if(done){
+    g.fillStyle='#b91c1c';g.fillRect(0,92,200,28);g.fillStyle='#fff';g.font='bold 9.5px system-ui,sans-serif';g.textAlign='center';
+    g.fillText('FAILED: timer ended but turn not finished',100,100);
+    g.font='9px system-ui,sans-serif';g.fillText((c._v==='over'?'over-rotated':'under-rotated')+': wrong pattern, car misses the line',100,112);
+  }
+}
+/* ---------- What I learned: error measuring ---------- */
+const LR={x:0,auto:true,t:0};
+const tb=document.querySelector('#ltab tbody');
+['Reads (1 = black)','Weight','Product'].forEach((nm,r)=>{
+  const tr=document.createElement('tr');let h='<th>'+nm+'</th>';
+  for(let i=0;i<4;i++)h+='<td id="l'+r+i+'">-</td>';
+  tr.innerHTML=h;tb.appendChild(tr);
+});
+function lineBits(x){const b=[];for(let i=0;i<4;i++)b.push(Math.abs((i-1.5)*SPACING-x)<THR?1:0);return b}
+function lrnTable(x){
+  const bits=lineBits(x),w=S.w;let num=0,den=0;const parts=[];
+  for(let i=0;i<4;i++){
+    const pr=bits[i]*w[i];num+=pr;den+=bits[i];
+    $('l0'+i).textContent=bits[i];$('l1'+i).textContent=w[i];$('l2'+i).textContent=pr;
+    if(bits[i])parts.push('('+w[i]+' x 1)');
+  }
+  let f;
+  if(den===0){f='sum(s) = 0  ->  LINE LOST (keeps the sign of the last error)';var e=null}
+  else{e=num/den;f='e = sum(w x s) / sum(s) = ('+num+') / '+den+' = '+(Math.round(e*100)/100)}
+  $('lform').textContent=f;
+  return {bits,num,den,e};
+}
+function drawLrn(x){
+  const c=$('lrn'),g=c.getContext('2d'),dpr=fit(c),k=1.8,sc=c.clientWidth/200;
+  g.setTransform(dpr*sc,0,0,dpr*sc,0,0);
+  g.fillStyle='#f3efe6';g.fillRect(0,0,200,112);
+  g.fillStyle='#14161c';g.fillRect(100+x*k-LINEW*k/2,0,LINEW*k,112);
+  const r=lrnTable(x);
+  drawCar(g,100,86,-Math.PI/2,k,r.bits,false);
+  g.fillStyle='#ef4444';g.fillRect(99,0,2,112);
+  g.font='bold 10px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='rgba(8,14,28,.85)';g.fillRect(40,4,120,16);g.fillStyle='#fff';
+  g.fillText(r.e===null?'LINE LOST':'error e = '+(Math.round(r.e*100)/100),100,12);
+  $('lposo').textContent=(+x).toFixed(1);
+}
+$('lpos').addEventListener('input',()=>{LR.auto=false;$('lauto').classList.remove('on');LR.x=+$('lpos').value});
+document.querySelectorAll('#lex button[data-x]').forEach(b=>b.onclick=()=>{LR.auto=false;$('lauto').classList.remove('on');LR.x=+b.dataset.x;$('lpos').value=LR.x});
+$('lauto').onclick=()=>{LR.auto=!LR.auto;$('lauto').classList.toggle('on',LR.auto)};
+
+/* mini car-model run for the P/I/D term chart (same kinematics + 4-sensor error) */
+function miniRun(kp,ki,kd){
+  let x=0,y=12,th=0,vl=0,vr=0,I=0,lastE=0,dF=0;const out=[];const base=150;
+  for(let n=0;n<360;n++){
+    const c=Math.cos(th),s=Math.sin(th),ax=x+c*SFWD,ay=y+s*SFWD;const bits=[];
+    for(let i=0;i<4;i++){const lat=(i-1.5)*SPACING,py=ay+c*lat;bits.push(Math.abs(py)<THR?1:0)}
+    const we=weightedError(bits,S.w);
+    let e=we.cnt?we.e:(lastE!==0?Math.sign(lastE)*3.6:0);
+    const raw=(e-lastE)/DT;dF+=(raw-dF)*(DT/0.04);lastE=e;I=Math.max(-3,Math.min(3,I+e*DT));
+    const Pt=kp*e,It=ki*I,Dt=Math.max(-150,Math.min(150,kd*dF));
+    const u=Math.max(-240,Math.min(240,Pt+It+Dt));
+    vl+=((base+u)-vl)*DT/0.05;vr+=((base-u)-vr)*DT/0.05;
+    th+=(vl-vr)/TRACK*DT;x+=Math.cos(th)*(vl+vr)/2*DT;y+=Math.sin(th)*(vl+vr)/2*DT;
+    if(n%3===0)out.push([y,Pt,It,Dt]);
+  }
+  return out;
+}
+let TG=[15,0,1.5];
+function drawTChart(){
+  const c=$('tchart'),g=c.getContext('2d'),dpr=fit(c),w=c.clientWidth,h=c.clientHeight;
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const d=miniRun(TG[0],TG[1],TG[2]);
+  g.strokeStyle='#26365a';g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
+  const cols=['#ffffff','#38bdf8','#34d399','#fb923c'],names=['offset from line','P term','I term','D term'];
+  for(let j=0;j<4;j++){
+    let mx=1e-6;d.forEach(r=>{mx=Math.max(mx,Math.abs(r[j]))});
+    g.strokeStyle=cols[j];g.lineWidth=j?1.4:2;g.beginPath();
+    d.forEach((r,i)=>{const X=i*(w/(d.length-1)),Y=h/2-(r[j]/mx)*(h/2-14);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke();
+    g.fillStyle=cols[j];g.font='11px system-ui,sans-serif';g.textAlign='left';g.textBaseline='top';g.fillText(names[j],4+j*Math.min(95,w/4.2),2);
+  }
+  g.fillStyle='#a3b3cf';g.font='11px system-ui,sans-serif';g.textAlign='right';g.textBaseline='bottom';g.fillText('time (3 s)',w-4,h-2);
+}
+document.querySelectorAll('#tpick button').forEach(b=>b.onclick=()=>{
+  TG=b.dataset.g.split(',').map(Number);
+  document.querySelectorAll('#tpick button').forEach(x=>x.classList.toggle('on',x===b));drawTChart();
+});
+
+/* ---------- step-response simulator ---------- */
+const ST={p:'motor',x:{fric:false,dead:false,noise:false,sat:false,aw:false}};
+function stepSim(o){
+  const dt=0.005,Tm=o.plant==='pos'?8:4,n=Math.round(Tm/dt),r=o.r;
+  const kp=o.kp,ki=o.ctrl==='P'?0:o.ki,kd=o.ctrl==='PID'?o.kd:0;
+  const tau=o.plant==='pos'?0.5:0.4,delay=o.dead?Math.round(0.15/dt):0;
+  const buf=new Array(delay+1).fill(0),nr=mulberry32(7);
+  let y=0,v=0,I=0,eP=0,dF=0;const Y=[],U=[];
+  const umax=1.2*r,db=0.06*r;
+  for(let i=0;i<n;i++){
+    const ym=y+(o.noise?(nr()+nr()+nr()+nr()-2)*1.7*0.01*r:0);
+    const e=r-ym;
+    const raw=(e-eP)/dt;dF+=(raw-dF)*dt/0.02;eP=e;
+    const uU=kp*e+ki*I+kd*dF;
+    let u=o.sat?Math.max(-umax,Math.min(umax,uU)):uU;
+    const winding=o.sat&&u!==uU&&Math.sign(e)===Math.sign(uU);
+    if(!(o.aw&&winding))I+=e*dt;
+    buf.push(u);const ue=buf.shift();
+    const uE=(o.fric&&Math.abs(ue)<db)?0:ue;
+    if(o.plant==='pos'){v+=(uE-v)/tau*dt;y+=v*dt}else y+=(uE-y)/tau*dt;
+    if(!isFinite(y)||Math.abs(y)>1e6){y=Math.sign(y||1)*1e6}
+    Y.push(y);U.push(u);
+  }
+  // metrics
+  let t10=null,t90=null,mx=-1e9,lastOut=0;
+  for(let i=0;i<n;i++){
+    if(t10===null&&Y[i]>=0.1*r)t10=i*dt;
+    if(t90===null&&Y[i]>=0.9*r)t90=i*dt;
+    if(Y[i]>mx)mx=Y[i];
+    if(Math.abs(Y[i]-r)>0.02*r)lastOut=i*dt;
+  }
+  const tail=Y.slice(Math.floor(n*0.8));const tmin=Math.min(...tail),tmax=Math.max(...tail);
+  const tailMean=tail.reduce((a,b)=>a+b,0)/tail.length;
+  const sse=r-tailMean;
+  const unstable=Math.abs(mx)>5*r||Math.abs(Y[n-1])>3*r||(tmax-tmin)>0.3*r;
+  const over=Math.max(0,(mx-r)/r*100);
+  const rise=(t10!==null&&t90!==null)?t90-t10:null;
+  const settle=lastOut>=Tm-dt*2?null:lastOut;
+  let verdict,why;
+  if(unstable){verdict='UNSTABLE';why='The output keeps swinging or grows. Kp/Ki is too large for this plant'+(o.dead?' (dead time makes high gain unstable)':'')+'.'}
+  else if(Math.abs(sse)>0.02*r){verdict='NEVER REACHES TARGET (steady-state error = '+sse.toFixed(1)+')';
+    why=(o.ctrl==='P'?'P only: a lasting error is needed to hold any output, so a gap remains. Adding I removes it.':'')+(o.fric&&o.ctrl!=='P'?'Deadband: small commands do nothing, so a gap can remain.':'')+(o.sat?' Saturation limits the output.':'')+(!(o.ctrl==='P')&&!o.fric&&!o.sat?'Not settled yet in the time shown. Raise Ki.':'')}
+  else{verdict='REACHES TARGET';why=(over>10?'It gets there but overshoots by '+over.toFixed(0)+'%'+(o.sat&&!o.aw?' (integral windup while saturated: try anti-windup)':' (Kp/Ki high)')+'.':'Settles inside the 2% band.')}
+  return {Y,U,Tm,r,verdict,why,rise,over,settle,sse,unstable};
+}
+const numv=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:0};
+function stepOpts(){
+  const kp=Math.max(0,numv('skp')),ki=Math.max(0,numv('ski')),kd=Math.max(0,numv('skd')),r=Math.max(1,numv('sr'));
+  const ctrl=kd>0?'PID':ki>0?'PI':'P';
+  return {plant:ST.p,ctrl,kp,ki,kd,r,fric:ST.x.fric,dead:ST.x.dead,noise:ST.x.noise,sat:ST.x.sat,aw:ST.x.aw};
+}
+function plotSeries(c,series,Tm,ymin,ymax,xlabel,ylab){
+  const g=c.getContext('2d'),dpr=fit(c),w=c.clientWidth,h=c.clientHeight;
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const L=34,B=xlabel?14:2,pw=w-L-4,ph=h-B-4;
+  const X=t=>L+t/Tm*pw,Yp=v=>4+ph-(v-ymin)/(ymax-ymin)*ph;
+  g.strokeStyle='#1d2b4a';g.lineWidth=1;g.fillStyle='#a3b3cf';g.font='10px system-ui,sans-serif';g.textBaseline='middle';g.textAlign='right';
+  for(let i=0;i<=2;i++){const v=ymin+(ymax-ymin)*i/2,y=Yp(v);g.beginPath();g.moveTo(L,y);g.lineTo(w-4,y);g.stroke();g.fillText(Math.round(v)+'',L-3,y)}
+  if(xlabel){g.textAlign='center';g.textBaseline='top';for(let t=0;t<=Tm+1e-9;t+=Tm/4){g.fillText(t.toFixed(t%1?1:0)+'s',X(t),h-12)}}
+  series.forEach(s=>{
+    g.strokeStyle=s.col;g.lineWidth=s.w||1.6;g.setLineDash(s.dash||[]);g.beginPath();
+    s.d.forEach((v,i)=>{const x=X(i/(s.d.length-1)*Tm),y=Yp(Math.max(ymin,Math.min(ymax,v)));i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.setLineDash([]);
+  });
+  g.fillStyle='#a3b3cf';g.textAlign='left';g.textBaseline='top';g.fillText(ylab,L+4,3);
+}
+let lastRes=null;
+function drawStepSim(){
+  const o=stepOpts(),R=stepSim(o);lastRes=R;
+  $('ctrlLbl').textContent='Controller: '+o.ctrl;
+  const r=o.r,hi=Math.max(r*1.6,Math.min(r*3,Math.max(...R.Y)*1.05));
+  const ye=Math.max(r*1.2,hi);
+  plotSeries($('sy'),[{d:R.Y.map(()=>r),col:'#fbbf24',dash:[5,4],w:1.2},{d:R.Y,col:'#38bdf8',w:2}],R.Tm,Math.min(0,Math.min(...R.Y)),ye,true,'output  (dashed = set value)');
+  const um=Math.max(r*1.5,Math.min(...[Math.max(...R.U.map(Math.abs))*1.05,r*4]));
+  plotSeries($('su'),[{d:R.U,col:'#fb923c',w:1.6}],R.Tm,-um,um,false,'control effort u');
+  const vd=$('sverdict');vd.textContent=R.verdict;vd.className='big '+(R.unstable?'un':R.verdict.startsWith('REACHES')?'ok':'no');
+  $('mRise').textContent=R.rise===null?'never':R.rise.toFixed(2)+' s';
+  $('mOver').textContent=R.over.toFixed(1)+' %';
+  $('mSettle').textContent=R.unstable?'never':R.settle===null?'not within '+R.Tm+' s':R.settle.toFixed(2)+' s';
+  $('mSse').textContent=R.unstable?'-':R.sse.toFixed(1);
+  $('swhy').textContent=R.why;
+}
+['sr','skp','ski','skd'].forEach(id=>{const el=$(id);el.addEventListener('input',drawStepSim);el.addEventListener('change',drawStepSim);el.addEventListener('blur',drawStepSim);el.addEventListener('keydown',e=>{if(e.key==='Enter'){drawStepSim();el.blur()}})});
+window.addEventListener('resize',()=>{if(tab==='pid')drawStepSim()});
+document.querySelectorAll('#sp button').forEach(b=>b.onclick=()=>{ST.p=b.dataset.p;document.querySelectorAll('#sp button').forEach(x=>x.classList.toggle('on',x===b));drawStepSim()});
+document.querySelectorAll('#sx button').forEach(b=>b.onclick=()=>{ST.x[b.dataset.x]=!ST.x[b.dataset.x];b.classList.toggle('on',ST.x[b.dataset.x]);drawStepSim()});
+$('sRun').onclick=drawStepSim;
+$('sCar').onclick=()=>{
+  const o=stepOpts(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  setGains(cl(o.kp,0,80),o.ctrl==='P'?0:cl(o.ki,0,30),o.ctrl==='PID'?cl(o.kd,0,12):0,null);
+  reset();showTab('sim');
+};
+
+/* ---------- main loop ---------- */
+function frame(ts){
+  const dt=Math.min(0.05,(ts-(frame.last||ts))/1000);frame.last=ts;
+  if(tab==='sim'){
+    if(S.running){
+      S.acc+=dt*S.speed;let n=0;
+      while(S.acc>=DT&&n<2000){step();S.acc-=DT;n++}
+      if(S.phase==='STOPPED'||S.phase==='LOST')setRunning(false);
+    }
+    if(ts>(frame.u||0)){frame.u=ts+90;update()}
+    draw();drawChart();
+  }else if(tab==='prob'){
+    document.querySelectorAll('canvas.mini').forEach(c=>{const t=ts/1000-(c._t0||0);c.dataset.diag==='fail'?drawFail(c,t):drawMini(c,t)});
+  }else if(tab==='learn'){
+    if(LR.auto){LR.t+=dt;LR.x=22*Math.sin(LR.t*0.9);$('lpos').value=LR.x}
+    drawLrn(LR.x);
+  }
+  requestAnimationFrame(frame);
+}
+window.__pid={S,drawStepSim,stepOpts,step,reset,setGains,setMode,setMis,showTab,
+  run(maxT){while(S.phase!=='STOPPED'&&S.phase!=='LOST'&&S.t<maxT)step();return summary()},summary,
+  stepSim,lrn:x=>{LR.auto=false;LR.x=x;return lrnTable(x)},weightedError};
+function summary(){const T=S.track;return{simp:S.simp&&S.simp.map(a=>a.join('')),ret:S.ret&&S.ret.join(''),rawLen:S.rawLen,planErr:S.planErr,decN:S.decN,runU:S.runU,seed:S.seed,phase:S.phase,t:+S.t.toFixed(1),found:{...S.found},run:{...S.run},path:S.path.join(''),turns:S.turns,failed:S.failed,log:S.log,att:T.att,nodes:T.order.length}}
+const q=new URLSearchParams(location.search);
+reset(q.get('seed')?+q.get('seed'):1+Math.floor(Math.random()*9999));
+if(q.get('tab'))showTab(q.get('tab'));
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
